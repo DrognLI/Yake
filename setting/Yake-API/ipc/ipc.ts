@@ -14,6 +14,7 @@ export const IPC = {
   update: "yake:update",
   proxyTest: "yake:proxy-test",
   session: "yake:session",
+  evidence: "yake:evidence",
   sessionSwitch: "yake:session-switch",
   sessionDelete: "yake:session-delete",
   sessionBranch: "yake:session-branch",
@@ -51,7 +52,11 @@ function sanitizePatch(value: unknown): SettingsPatch {
 }
 
 export function registerIpc(container: AppContainer, publish: (event: AppEvent) => void): void {
-  ipcMain.handle(IPC.bootstrap, () => ({ info: container.info(), ...container.sessionState() }))
+  ipcMain.handle(IPC.bootstrap, () => ({
+    info: container.info(),
+    ...container.sessionState(),
+    evidence: container.evidenceState(),
+  }))
 
   ipcMain.handle(IPC.prompt, (_event, text: unknown): IpcOk | IpcErr => {
     if (typeof text !== "string" || !text.trim()) return { ok: false, error: "消息不能为空" }
@@ -80,6 +85,7 @@ export function registerIpc(container: AppContainer, publish: (event: AppEvent) 
   })
 
   ipcMain.handle(IPC.session, () => container.sessionState())
+  ipcMain.handle(IPC.evidence, () => container.evidenceState())
 
   ipcMain.handle(IPC.sessionSwitch, (_event, id: unknown): IpcOk | IpcErr => {
     if (typeof id !== "string" || !id) return { ok: false, error: "会话 ID 无效" }

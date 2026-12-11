@@ -58,6 +58,18 @@ async function start(): Promise<void> {
             const wait = Number(process.env.YAKE_SMOKE_WAIT ?? 800)
             await new Promise((resolve) => setTimeout(resolve, Number.isFinite(wait) ? wait : 800))
           }
+          if (process.env.YAKE_SMOKE_EVIDENCE_EXPAND) {
+            await window.webContents.executeJavaScript(
+              `document.querySelectorAll(".de-group-head").forEach((node) => node.click())`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 300))
+          }
+          if (process.env.YAKE_SMOKE_EVIDENCE_TIP) {
+            await window.webContents.executeJavaScript(
+              `document.querySelector(".de-val[data-full]")?.dispatchEvent(new MouseEvent("mouseenter"))`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 1300))
+          }
           if (process.env.YAKE_SMOKE_MENU) {
             await window.webContents.executeJavaScript(`(() => {
               const el = document.querySelector(".msg.user")
@@ -116,6 +128,19 @@ async function start(): Promise<void> {
               document.querySelector(".proxy-test")?.click()
             })()`)
             await new Promise((resolve) => setTimeout(resolve, 4500))
+          }
+          if (process.env.YAKE_SMOKE_DEBUG) {
+            const metrics = await window.webContents.executeJavaScript(`(() => {
+              const body = document.querySelector(".desk-body")
+              return {
+                w: window.innerWidth,
+                h: window.innerHeight,
+                dpr: window.devicePixelRatio,
+                body: body ? getComputedStyle(body).gridTemplateColumns : null,
+                left: body ? getComputedStyle(body).getPropertyValue("--dw-left") : null,
+              }
+            })()`)
+            console.log("[smoke] metrics", JSON.stringify(metrics))
           }
           const image = await window.webContents.capturePage()
           const output = process.env.YAKE_SMOKE_OUT || "/tmp/yake-smoke.png"

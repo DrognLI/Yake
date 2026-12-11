@@ -1,11 +1,13 @@
 // 工具注册表：保存工具定义、转换成模型可用的 function schema、统一执行与超时控制。
 
 import type { ChatTool } from "../provider/provider.ts"
+import type { EvidenceStore } from "../evidence/evidence.ts"
 
 export type ToolContext = {
   workspace: string
   sessionId: string
   signal: AbortSignal
+  evidence: EvidenceStore
 }
 
 export type ToolResult = {

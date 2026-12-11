@@ -1,10 +1,33 @@
-// 视图：控制台。浅色非对称双栏：左对话，右工具/信息栏。
+// 视图：控制台。三栏：证据链 / 对话 / 工具与信息。
+// 左右栏可折叠、可拖拽调宽；证据链来自 .Yake/evidence.json。
 
 import { createConversation } from "./conversation.ts"
 import type { SessionListEntry } from "./types.ts"
 import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
+import type { EvidenceApi, EvidenceFile, EvidenceGroup } from "../../setting/Yake-API/evidence/evidence.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
 import type { UiView, ViewContext } from "./view.ts"
+
+const GROUP_LABEL: Record<string, string> = {
+  headers: "Headers",
+  cookie: "Cookie",
+  data: "Data",
+  other: "其他",
+}
+
+const TAG_CLASS = (tag: string): string => {
+  if (tag.includes("逆向")) return "red"
+  if (tag.includes("定位")) return "green"
+  if (tag.includes("验证")) return "amber"
+  return "gray"
+}
+
+function element(tag: string, className = "", text = ""): HTMLElement {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text) node.textContent = text
+  return node
+}
 
 export function createDeskView(context: ViewContext): UiView {
   const { root, actions } = context
@@ -24,18 +47,42 @@ export function createDeskView(context: ViewContext): UiView {
       </header>
 
       <div class="desk-body">
+        <aside class="desk-evidence">
+          <div class="de-head">
+            <span class="de-title">证据链</span>
+            <span class="de-count">0</span>
+            <button class="de-all" type="button" title="全部展开">展开</button>
+            <button class="de-none" type="button" title="全部折叠">折叠</button>
+            <button class="de-toggle" type="button" title="收起证据链">‹</button>
+          </div>
+          <div class="de-tree"></div>
+          <div class="de-empty">还没有证据。抓包或分析接口后，证据会出现在这里。</div>
+          <div class="de-collapsed">
+            <button class="de-expand" type="button" title="展开证据链">›</button>
+            <span class="de-collapsed-count">0</span>
+          </div>
+        </aside>
+
+        <div class="desk-splitter" data-side="left"></div>
+
         <section class="desk-chat">
           <div class="desk-thread"></div>
           <div class="desk-composer"></div>
         </section>
 
+        <div class="desk-splitter" data-side="right"></div>
+
         <aside class="desk-rail">
           <div class="desk-tabs">
             <button class="desk-tab on" type="button" data-tab="tools">工具</button>
             <button class="desk-tab" type="button" data-tab="info">信息</button>
+            <button class="dr-toggle" type="button" title="收起右栏">›</button>
           </div>
           <div class="desk-pane desk-tools"></div>
           <div class="desk-pane desk-info" hidden></div>
+          <div class="dr-collapsed">
+            <button class="dr-expand" type="button" title="展开右栏">‹</button>
+          </div>
         </aside>
       </div>
 
@@ -49,6 +96,7 @@ export function createDeskView(context: ViewContext): UiView {
     </div>
   `
 
+  const bodyEl = root.querySelector<HTMLElement>(".desk-body")!
   const crumbEl = root.querySelector<HTMLElement>(".desk-crumb")!
   const sessionSelect = root.querySelector<HTMLSelectElement>(".desk-session")!
   const chipEl = root.querySelector<HTMLButtonElement>(".desk-chip")!
@@ -61,10 +109,14 @@ export function createDeskView(context: ViewContext): UiView {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>(".desk-tab")]
   const threadHost = root.querySelector<HTMLElement>(".desk-thread")!
   const composerHost = root.querySelector<HTMLElement>(".desk-composer")!
+  const treeEl = root.querySelector<HTMLElement>(".de-tree")!
+  const emptyEl = root.querySelector<HTMLElement>(".de-empty")!
+  const countEl = root.querySelector<HTMLElement>(".de-count")!
+  const collapsedCountEl = root.querySelector<HTMLElement>(".de-collapsed-count")!
 
   const conversation = createConversation({
     placeholder: "描述目标、贴样本路径，或直接说下一步要做什么",
-    hint: "Enter 发送 · Shift+Enter 换行",
+    hint: "Enter 发送 · Shift+Enter 换行 · 右键消息可撤回/分支",
     emptyTitle: "工作台",
     emptyText: "证据优先。先看运行时，再看源码。",
     onSend: actions.send,
@@ -81,59 +133,217 @@ export function createDeskView(context: ViewContext): UiView {
   let toolCount = 0
   let activeId = ""
   let title = "工作台"
+  let evidence: EvidenceFile = { version: 1, updatedAt: 0, apis: [] }
+  const openState = new Map<string, boolean>()
 
-  const renderTools = () => {
-    toolsPane.innerHTML = ""
-    const head = document.createElement("div")
-    head.className = "desk-pane-head"
-    head.textContent = `TOOLS · ${info?.tools.length ?? 0} · 调用 ${toolCount}`
-    toolsPane.append(head)
-    for (const tool of info?.tools ?? []) {
-      const row = document.createElement("div")
-      row.className = "desk-tool-row"
-      const dot = document.createElement("span")
-      dot.className = "desk-dot"
-      if (tool === lastTool) dot.classList.add(lastStatus === "error" ? "err" : lastStatus === "ok" ? "ok" : "run")
-      const name = document.createElement("b")
-      name.textContent = tool
-      const note = document.createElement("span")
-      note.className = "desk-note"
-      note.textContent = tool === lastTool ? (lastStatus === "running" ? "运行中" : lastStatus === "ok" ? "完成" : "失败") : ""
-      row.append(dot, name, note)
-      toolsPane.append(row)
-    }
-    if (!info?.tools.length) {
-      const empty = document.createElement("div")
-      empty.className = "desk-note"
-      empty.textContent = "未注册工具"
-      toolsPane.append(empty)
-    }
+  // ---------- 布局：拖拽与折叠 ----------
+
+  const storedLeft = localStorage.getItem("yake.desk.leftCollapsed")
+  const storedRight = localStorage.getItem("yake.desk.rightCollapsed")
+  let leftWidth = Number(localStorage.getItem("yake.desk.leftWidth")) || 280
+  let rightWidth = Number(localStorage.getItem("yake.desk.rightWidth")) || 260
+  // 小窗口首次打开时自动收起右栏，保证对话宽度。
+  let leftCollapsed = storedLeft === null ? window.innerWidth < 780 : storedLeft === "1"
+  let rightCollapsed = storedRight === null ? window.innerWidth < 1080 : storedRight === "1"
+
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+  const applyLayout = () => {
+    bodyEl.style.setProperty("--dw-left", leftCollapsed ? "44px" : `${leftWidth}px`)
+    bodyEl.style.setProperty("--dw-right", rightCollapsed ? "44px" : `${rightWidth}px`)
+    bodyEl.classList.toggle("left-collapsed", leftCollapsed)
+    bodyEl.classList.toggle("right-collapsed", rightCollapsed)
+  }
+  const saveLayout = () => {
+    localStorage.setItem("yake.desk.leftWidth", String(leftWidth))
+    localStorage.setItem("yake.desk.rightWidth", String(rightWidth))
+    localStorage.setItem("yake.desk.leftCollapsed", leftCollapsed ? "1" : "0")
+    localStorage.setItem("yake.desk.rightCollapsed", rightCollapsed ? "1" : "0")
   }
 
-  const renderInfo = () => {
-    if (!info) return
-    infoPane.innerHTML = ""
-    const kv = document.createElement("dl")
-    kv.className = "desk-kv"
-    const entries: Array<[string, string]> = [
-      ["provider", info.provider.name],
-      ["model", info.model.id],
-      ["context", info.model.contextWindow ? `${Math.round(info.model.contextWindow / 1000)}k` : "—"],
-      ["reasoning", info.model.reasoningEffort ?? "—"],
-      ["key", info.keyConfigured ? `已配置 ···${info.keyPreview}` : "未配置"],
-      ["proxy", info.proxy.enabled ? info.proxy.url : "直连"],
-      ["jailbreak", info.jailbreak.enabled ? (info.jailbreak.injected ? "开 · 已注入" : "开 · 无文档") : "关"],
-      ["workspace", info.workspace || "—"],
-    ]
-    for (const [key, value] of entries) {
-      const dt = document.createElement("dt")
-      dt.textContent = key
-      const dd = document.createElement("dd")
-      dd.textContent = value
-      kv.append(dt, dd)
+  const startDrag = (side: "left" | "right") => (event: MouseEvent) => {
+    event.preventDefault()
+    if (side === "left" && leftCollapsed) return
+    if (side === "right" && rightCollapsed) return
+    const startX = event.clientX
+    const startLeft = leftWidth
+    const startRight = rightWidth
+    const move = (moveEvent: MouseEvent) => {
+      if (side === "left") leftWidth = clamp(startLeft + (moveEvent.clientX - startX), 220, 560)
+      else rightWidth = clamp(startRight - (moveEvent.clientX - startX), 240, 560)
+      applyLayout()
     }
-    infoPane.append(kv)
+    const up = () => {
+      document.removeEventListener("mousemove", move)
+      document.removeEventListener("mouseup", up)
+      saveLayout()
+    }
+    document.addEventListener("mousemove", move)
+    document.addEventListener("mouseup", up)
   }
+
+  for (const splitter of root.querySelectorAll<HTMLElement>(".desk-splitter")) {
+    splitter.addEventListener("mousedown", startDrag(splitter.dataset.side as "left" | "right"))
+  }
+
+  root.querySelector<HTMLElement>(".de-toggle")!.addEventListener("click", () => {
+    leftCollapsed = true
+    applyLayout()
+    saveLayout()
+  })
+  root.querySelector<HTMLElement>(".de-expand")!.addEventListener("click", () => {
+    leftCollapsed = false
+    applyLayout()
+    saveLayout()
+  })
+  root.querySelector<HTMLElement>(".dr-toggle")!.addEventListener("click", () => {
+    rightCollapsed = true
+    applyLayout()
+    saveLayout()
+  })
+  root.querySelector<HTMLElement>(".dr-expand")!.addEventListener("click", () => {
+    rightCollapsed = false
+    applyLayout()
+    saveLayout()
+  })
+
+  // ---------- 证据链 ----------
+
+  const isOpen = (key: string, fallback: boolean) => openState.get(key) ?? fallback
+
+  const toggle = (key: string, fallback: boolean) => {
+    openState.set(key, !isOpen(key, fallback))
+    renderEvidence()
+  }
+
+  let tip: HTMLElement | null = null
+  let tipTimer: number | undefined
+
+  const hideTip = () => {
+    if (tipTimer !== undefined) clearTimeout(tipTimer)
+    tipTimer = undefined
+    tip?.remove()
+    tip = null
+  }
+
+  const showTip = (anchor: HTMLElement, text: string) => {
+    hideTip()
+    const box = element("div", "de-tip")
+    const pre = element("pre", "", text)
+    const copy = element("button", "de-tip-copy", "复制")
+    copy.addEventListener("click", () => {
+      void navigator.clipboard.writeText(text)
+      copy.textContent = "已复制"
+    })
+    box.append(pre, copy)
+    document.body.append(box)
+    const rect = anchor.getBoundingClientRect()
+    const boxRect = box.getBoundingClientRect()
+    box.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - boxRect.width - 8))}px`
+    box.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - boxRect.height - 8)}px`
+    tip = box
+  }
+
+  const fieldCount = (api: EvidenceApi) => api.groups.reduce((sum, group) => sum + group.fields.length, 0)
+
+  const renderField = (api: EvidenceApi, field: EvidenceApi["groups"][number]["fields"][number]) => {
+    const row = element("div", "de-field")
+    const key = element("span", "de-key", field.key)
+    const value = field.value ?? ""
+    const shown = value.length > 48 ? `${value.slice(0, 48)}…` : value || "—"
+    const val = element("span", "de-val", shown)
+    if (value.length > 48) {
+      val.dataset.full = value
+      val.addEventListener("mouseenter", () => {
+        hideTip()
+        tipTimer = window.setTimeout(() => showTip(val, value), 1000)
+      })
+      val.addEventListener("mouseleave", hideTip)
+    }
+    const dot = element("span", `de-dot ${field.status}`)
+    const tags = element("span", "de-tags")
+    for (const tag of field.tags) tags.append(element("span", `de-tag ${TAG_CLASS(tag)}`, tag))
+    row.append(key, val, tags, dot)
+    row.addEventListener("dblclick", () => void navigator.clipboard.writeText(`${field.key}=${value}`))
+    return row
+  }
+
+  const renderGroup = (api: EvidenceApi, group: EvidenceGroup) => {
+    const key = `group:${api.id}:${group.kind}`
+    const open = isOpen(key, false)
+    const box = element("div", "de-group")
+    const head = element("div", "de-group-head")
+    const chevron = element("span", "de-chev", open ? "▾" : "▸")
+    const label = element("span", "de-group-label", GROUP_LABEL[group.kind] ?? group.kind)
+    const count = element("span", "de-badge", String(group.fields.length))
+    head.append(chevron, label, count)
+    head.addEventListener("click", () => toggle(key, false))
+    box.append(head)
+
+    if (open) {
+      const fields = element("div", "de-fields")
+      for (const field of group.fields) fields.append(renderField(api, field))
+      box.append(fields)
+    }
+    return box
+  }
+
+  const renderApi = (api: EvidenceApi) => {
+    const key = `api:${api.id}`
+    const open = isOpen(key, true)
+    const box = element("div", "de-api")
+    const head = element("div", "de-api-head")
+    const chevron = element("span", "de-chev", open ? "▾" : "▸")
+    const method = element("span", `de-method ${api.method.toLowerCase()}`, api.method)
+    const pathEl = element("span", "de-path", api.path)
+    const count = element("span", "de-badge", String(fieldCount(api)))
+    const dot = element("span", `de-dot ${api.status}`)
+    head.append(chevron, method, pathEl, count, dot)
+    head.addEventListener("click", () => toggle(key, true))
+    box.append(head)
+
+    if (open) {
+      if (api.name || api.notes) {
+        box.append(element("div", "de-meta", [api.name, api.notes].filter(Boolean).join(" · ")))
+      }
+      if (api.sourceFile) box.append(element("div", "de-meta", `文件 ${api.sourceFile}`))
+      if (api.localPath) {
+        const meta = element("div", "de-meta de-path-copy", `路径 ${api.localPath}`)
+        meta.title = "双击复制路径"
+        meta.addEventListener("dblclick", () => void navigator.clipboard.writeText(api.localPath ?? ""))
+        box.append(meta)
+      }
+      for (const group of api.groups) box.append(renderGroup(api, group))
+      if (!api.groups.length) box.append(element("div", "de-meta", "还没有字段。"))
+    }
+    return box
+  }
+
+  const renderEvidence = () => {
+    const apis = [...evidence.apis].sort((a, b) => b.updatedAt - a.updatedAt)
+    countEl.textContent = String(apis.length)
+    collapsedCountEl.textContent = String(apis.length)
+    emptyEl.hidden = apis.length > 0
+    treeEl.hidden = apis.length === 0
+    treeEl.innerHTML = ""
+    for (const api of apis) treeEl.append(renderApi(api))
+  }
+
+  root.querySelector<HTMLElement>(".de-all")!.addEventListener("click", () => {
+    openState.clear()
+    for (const api of evidence.apis) {
+      openState.set(`api:${api.id}`, true)
+      for (const group of api.groups) openState.set(`group:${api.id}:${group.kind}`, true)
+    }
+    renderEvidence()
+  })
+
+  root.querySelector<HTMLElement>(".de-none")!.addEventListener("click", () => {
+    openState.clear()
+    for (const api of evidence.apis) openState.set(`api:${api.id}`, false)
+    renderEvidence()
+  })
+
+  // ---------- 右栏 ----------
 
   const contextLabel = (value: number | undefined): string => {
     if (!value) return "—"
@@ -150,6 +360,48 @@ export function createDeskView(context: ViewContext): UiView {
       sessionSelect.append(option)
     }
     if (entries.some((entry) => entry.id === activeId)) sessionSelect.value = activeId
+  }
+
+  const renderTools = () => {
+    toolsPane.innerHTML = ""
+    const head = element("div", "desk-pane-head", `TOOLS · ${info?.tools.length ?? 0} · 调用 ${toolCount}`)
+    toolsPane.append(head)
+    for (const tool of info?.tools ?? []) {
+      const row = element("div", "desk-tool-row")
+      const dot = element("span", "desk-dot")
+      if (tool === lastTool) dot.classList.add(lastStatus === "error" ? "err" : lastStatus === "ok" ? "ok" : "run")
+      const name = element("b", "", tool)
+      const note = element("span", "desk-note")
+      note.textContent = tool === lastTool ? (lastStatus === "running" ? "运行中" : lastStatus === "ok" ? "完成" : "失败") : ""
+      row.append(dot, name, note)
+      toolsPane.append(row)
+    }
+    if (!info?.tools.length) toolsPane.append(element("div", "desk-note", "未注册工具"))
+  }
+
+  const renderInfo = () => {
+    if (!info) return
+    infoPane.innerHTML = ""
+    const kv = document.createElement("dl")
+    kv.className = "desk-kv"
+    const entries: Array<[string, string]> = [
+      ["provider", info.provider.name],
+      ["model", info.model.id],
+      ["context", contextLabel(info.model.contextWindow)],
+      ["reasoning", info.model.reasoningEffort ?? "—"],
+      ["key", info.keyConfigured ? `已配置 ···${info.keyPreview}` : "未配置"],
+      ["proxy", info.proxy.enabled ? info.proxy.url : "直连"],
+      ["jailbreak", info.jailbreak.enabled ? (info.jailbreak.injected ? "开 · 已注入" : "开 · 无文档") : "关"],
+      ["workspace", info.workspace || "—"],
+    ]
+    for (const [key, value] of entries) {
+      const dt = document.createElement("dt")
+      dt.textContent = key
+      const dd = document.createElement("dd")
+      dd.textContent = value
+      kv.append(dt, dd)
+    }
+    infoPane.append(kv)
   }
 
   const renderHeader = () => {
@@ -180,13 +432,20 @@ export function createDeskView(context: ViewContext): UiView {
   const view: UiView = {
     mount(next) {
       info = next
+      applyLayout()
       renderAll()
+      renderEvidence()
       conversation.focus()
     },
 
     updateInfo(next) {
       info = next
       renderAll()
+    },
+
+    evidence(file) {
+      evidence = file
+      renderEvidence()
     },
 
     session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
@@ -262,6 +521,11 @@ export function createDeskView(context: ViewContext): UiView {
     actions.deleteSession(activeId)
   })
   root.querySelector<HTMLButtonElement>(".desk-settings")!.addEventListener("click", actions.openSettings)
+
+  hideTip()
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideTip()
+  })
 
   return view
 }

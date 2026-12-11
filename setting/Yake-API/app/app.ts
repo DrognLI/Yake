@@ -26,6 +26,9 @@ import { listJailbreakDocs, loadJailbreak, type JailbreakDoc, type LoadedJailbre
 import { writeFileTool } from "../write-file/write-file.ts"
 import { webSearchTool } from "../web-search/web-search.ts"
 import { createSessionStore } from "../session-store/session-store.ts"
+import { createEvidenceStore, type EvidenceFile } from "../evidence/evidence.ts"
+import { captureSiteTool } from "../capture/capture.ts"
+import { evidenceWriteTool } from "../evidence-write/evidence-write.ts"
 
 export type SessionListEntry = {
   id: string
@@ -41,7 +44,9 @@ export type SessionBroadcast = {
   draft?: string
 }
 
-export type ServerEvent = SessionEvent | SessionBroadcast
+export type EvidenceBroadcast = { type: "evidence"; evidence: EvidenceFile }
+
+export type ServerEvent = SessionEvent | SessionBroadcast | EvidenceBroadcast
 
 export type AppInfo = {
   provider: { id: string; name: string; baseUrl: string }
@@ -85,6 +90,7 @@ export type AppContainer = {
   update: (patch: SettingsPatch) => Promise<AppInfo>
   testProxy: (url?: string) => Promise<ProxyStatus>
   sessionState: () => { session: SessionSnapshot; sessions: SessionListEntry[] }
+  evidenceState: () => EvidenceFile
   reset: () => void
   switchSession: (id: string) => void
   deleteSession: (id: string) => void
@@ -97,6 +103,7 @@ export type BootstrapResult = {
   info: AppInfo
   session: SessionSnapshot
   sessions: SessionListEntry[]
+  evidence: EvidenceFile
 }
 
 function describeError(error: unknown): string {
@@ -108,6 +115,9 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
   const workspace = resolveWorkspace(settings)
   const store = createSessionStore(workspace)
   await store.init()
+  const evidence = createEvidenceStore(workspace)
+  await evidence.load()
+  evidence.subscribe((data) => publish({ type: "evidence", evidence: data }))
   let runtime: RuntimeConfig | null = null
   let provider: Provider | null = null
   let configError: string | null = null
@@ -191,7 +201,11 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
 
   await refresh()
 
-  const registry = new ToolRegistry().register(writeFileTool).register(webSearchTool)
+  const registry = new ToolRegistry()
+    .register(writeFileTool)
+    .register(webSearchTool)
+    .register(captureSiteTool)
+    .register(evidenceWriteTool)
 
   const stored = await store.load()
   for (const data of stored) {
@@ -208,6 +222,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
 
   const agent = new AgentLoop({
     getSession: current,
+    getEvidence: () => evidence,
     registry,
     getRuntime: () => {
       if (!runtime) throw new ConfigError(configError ?? "模型配置不可用")
@@ -269,6 +284,8 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     stop: () => agent.stop(),
 
     sessionState: () => ({ session: current().snapshot(), sessions: listSessions() }),
+
+    evidenceState: () => evidence.snapshot(),
 
     reset: () => {
       halt()

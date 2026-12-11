@@ -5,9 +5,11 @@ import type { ChatMessage, Provider, ToolCall } from "../provider/provider.ts"
 import type { RuntimeConfig } from "../config/config.ts"
 import type { Session } from "../session/session.ts"
 import type { ToolRegistry } from "../tool-registry/tool-registry.ts"
+import type { EvidenceStore } from "../evidence/evidence.ts"
 
 export type AgentDeps = {
   getSession: () => Session
+  getEvidence: () => EvidenceStore
   registry: ToolRegistry
   getRuntime: () => RuntimeConfig
   getProvider: () => Provider
@@ -136,6 +138,7 @@ export class AgentLoop {
             workspace: runtime.workspace,
             sessionId: session.id,
             signal: controller.signal,
+            evidence: this.deps.getEvidence(),
           })
           session.toolEnd(messageId, call.id, result.ok ? "ok" : "error", result.output, result.durationMs)
           session.recordTool(call.id, call.function.name, result.output)

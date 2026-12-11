@@ -386,7 +386,8 @@ body[data-view="blueprint"] {
   word-break: break-all;
 }
 
-.bp-tools {
+.bp-tools,
+.bp-evidence {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -394,6 +395,14 @@ body[data-view="blueprint"] {
   flex-direction: column;
   gap: 5px;
   font-size: 11.5px;
+}
+
+.bp-evidence b {
+  font-family: var(--mono);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bp-tools li {

@@ -4,6 +4,7 @@ import type { AppInfo, BootstrapResult, SessionListEntry } from "../../setting/Y
 import type { AppEvent, IpcErr, IpcOk } from "../../setting/Yake-API/ipc/ipc.ts"
 import type { SessionSnapshot, UiMessage } from "../../setting/Yake-API/session/session.ts"
 import type { ProxyStatus } from "../../setting/Yake-API/proxy-check/proxy-check.ts"
+import type { EvidenceFile } from "../../setting/Yake-API/evidence/evidence.ts"
 
 export type YakeBridge = {
   bootstrap: () => Promise<BootstrapResult>
@@ -11,6 +12,7 @@ export type YakeBridge = {
   stop: () => Promise<IpcOk>
   reset: () => Promise<IpcOk>
   session: () => Promise<{ session: SessionSnapshot; sessions: SessionListEntry[] }>
+  evidence: () => Promise<EvidenceFile>
   switchSession: (id: string) => Promise<IpcOk | IpcErr>
   deleteSession: (id: string) => Promise<IpcOk | IpcErr>
   branchSession: (messageId: string) => Promise<IpcOk | IpcErr>
@@ -35,4 +37,4 @@ declare global {
   }
 }
 
-export type { AppEvent, AppInfo, SessionListEntry, UiMessage }
+export type { AppEvent, AppInfo, EvidenceFile, SessionListEntry, UiMessage }

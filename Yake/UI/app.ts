@@ -4,11 +4,15 @@
 import { createSettingsDialog } from "./settings-dialog.ts"
 import { createBlueprintView } from "./view-blueprint.ts"
 import { createDeskView } from "./view-desk.ts"
-import type { AppInfo, AppEvent, SessionListEntry } from "./types.ts"
+import type { AppInfo, AppEvent, EvidenceFile, SessionListEntry } from "./types.ts"
 import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { UiView, ViewActions } from "./view.ts"
 
-type SessionState = { session: SessionSnapshot; sessions: SessionListEntry[] }
+type SessionState = {
+  session: SessionSnapshot
+  sessions: SessionListEntry[]
+  evidence?: EvidenceFile
+}
 
 const root = document.getElementById("app")
 if (!root) throw new Error("缺少 #app 根节点")
@@ -105,11 +109,16 @@ function applyInfo(info: AppInfo, state?: SessionState): void {
     const mounted = view
     if (state) {
       mounted.session(state.session, state.sessions)
+      if (state.evidence) mounted.evidence(state.evidence)
       return
     }
     void window.yake.session().then((next) => {
       if (view !== mounted) return
       mounted.session(next.session, next.sessions)
+    })
+    void window.yake.evidence().then((file) => {
+      if (view !== mounted) return
+      mounted.evidence(file)
     })
     return
   }
@@ -126,12 +135,20 @@ window.yake.onEvent((event: AppEvent) => {
     view?.session(event.snapshot, event.sessions, event.draft)
     return
   }
+  if (event.type === "evidence") {
+    view?.evidence(event.evidence)
+    return
+  }
   view?.event(event)
 })
 
 async function boot(): Promise<void> {
   const initial = await window.yake.bootstrap()
-  applyInfo(initial.info, { session: initial.session, sessions: initial.sessions })
+  applyInfo(initial.info, {
+    session: initial.session,
+    sessions: initial.sessions,
+    evidence: initial.evidence,
+  })
   view?.focus()
 }
 

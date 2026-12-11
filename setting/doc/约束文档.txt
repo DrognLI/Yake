@@ -60,6 +60,9 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               tool-registry/tool-registry.ts   工具注册：function schema、执行、120s 超时、中止
                               write-file/write-file.ts         工具 write：移植 opencode FileWrite（BOM、父目录、Created/Wrote）
                               web-search/web-search.ts         工具 websearch：移植 opencode WebSearch（Tavily/Exa/Firecrawl、MCP、冷却换源）
+                              evidence/evidence.ts             证据链存储：.Yake/evidence.json，接口/分组/字段合并
+                              capture/capture.ts               工具 capture_site：隐藏浏览器抓 XHR、存 JS/响应体、自动写证据
+                              evidence-write/evidence-write.ts 工具 evidence_write：Agent 补充字段/标签/状态
                               http/http.ts                     出站 HTTP：undici fetch + 代理 dispatcher，直连固定 IPv4
                               proxy-check/proxy-check.ts       代理检测：出口国家/城市、ISP/ASN、延迟/抖动、质量、纯净度
                               ipc/ipc.ts                       主进程 ↔ 渲染进程通道（含 proxy-test）

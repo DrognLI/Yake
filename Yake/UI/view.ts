@@ -2,6 +2,7 @@
 
 import type { SessionListEntry } from "../../setting/Yake-API/app/app.ts"
 import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
+import type { EvidenceFile } from "../../setting/Yake-API/evidence/evidence.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
 
 export type ViewActions = {
@@ -25,6 +26,7 @@ export type UiView = {
   mount: (info: AppInfo) => void
   updateInfo: (info: AppInfo) => void
   session: (snapshot: SessionSnapshot, sessions: SessionListEntry[], draft?: string) => void
+  evidence: (file: EvidenceFile) => void
   event: (event: AppEvent) => void
   focus: () => void
 }

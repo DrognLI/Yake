@@ -42,6 +42,8 @@ export function createBlueprintView(context: ViewContext): UiView {
           <dl class="bp-kv"></dl>
           <h2>工具</h2>
           <ul class="bp-tools"></ul>
+          <h2>证据</h2>
+          <ul class="bp-evidence"></ul>
           <h2>状态</h2>
           <div class="bp-state"></div>
         </aside>
@@ -62,6 +64,7 @@ export function createBlueprintView(context: ViewContext): UiView {
   const metaEl = root.querySelector<HTMLElement>(".bp-top-meta")!
   const kvEl = root.querySelector<HTMLElement>(".bp-kv")!
   const toolsEl = root.querySelector<HTMLElement>(".bp-tools")!
+  const evidenceEl = root.querySelector<HTMLElement>(".bp-evidence")!
   const stateEl = root.querySelector<HTMLElement>(".bp-state")!
   const stateTextEl = root.querySelector<HTMLElement>(".bp-state-text")!
   const tokenEl = root.querySelector<HTMLElement>(".bp-token")!
@@ -159,6 +162,27 @@ export function createBlueprintView(context: ViewContext): UiView {
     updateInfo(next) {
       info = next
       render()
+    },
+
+    evidence(file) {
+      evidenceEl.innerHTML = ""
+      const apis = [...file.apis].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20)
+      for (const api of apis) {
+        const li = document.createElement("li")
+        const dot = document.createElement("span")
+        dot.className = "bp-tool-dot"
+        if (api.status === "verified") dot.classList.add("ok")
+        else if (api.status === "located") dot.classList.add("run")
+        const name = document.createElement("b")
+        name.textContent = `${api.method} ${api.path}`
+        li.append(dot, name)
+        evidenceEl.append(li)
+      }
+      if (!apis.length) {
+        const li = document.createElement("li")
+        li.textContent = "—"
+        evidenceEl.append(li)
+      }
     },
 
     session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
