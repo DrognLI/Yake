@@ -15,6 +15,7 @@ export function createDeskView(context: ViewContext): UiView {
         <div class="desk-brand">Yake<span>.</span></div>
         <div class="desk-crumb">工作台</div>
         <select class="desk-session" title="切换会话"></select>
+        <button class="desk-new" type="button">＋ 新会话</button>
         <div class="desk-search" title="搜索暂未接入">搜索会话、文件、证据 <kbd>⌘K</kbd></div>
         <div class="desk-sp"></div>
         <button class="desk-chip" type="button"></button>
@@ -253,6 +254,7 @@ export function createDeskView(context: ViewContext): UiView {
   })
 
   chipEl.addEventListener("click", actions.openSettings)
+  root.querySelector<HTMLButtonElement>(".desk-new")!.addEventListener("click", actions.reset)
   root.querySelector<HTMLButtonElement>(".desk-settings")!.addEventListener("click", actions.openSettings)
 
   return view

@@ -22,6 +22,7 @@ export function createBlueprintView(context: ViewContext): UiView {
       <div class="bp-body">
         <nav class="bp-rail">
           <button class="bp-rail-item on" type="button" title="会话">会</button>
+          <button class="bp-rail-item bp-new" type="button" title="新建会话">＋</button>
           <button class="bp-rail-item" type="button" title="设置">设</button>
         </nav>
 
@@ -220,8 +221,9 @@ export function createBlueprintView(context: ViewContext): UiView {
     if (sessionSelect.value && sessionSelect.value !== activeId) actions.switchSession(sessionSelect.value)
   })
 
-  root.querySelectorAll<HTMLButtonElement>(".bp-rail-item")[1]?.addEventListener("click", actions.openSettings)
-  root.querySelector<HTMLButtonElement>(".bp-rail-item")?.addEventListener("click", () => conversation.focus())
+  root.querySelector<HTMLButtonElement>(".bp-new")?.addEventListener("click", actions.reset)
+  root.querySelector<HTMLButtonElement>('.bp-rail-item[title="设置"]')?.addEventListener("click", actions.openSettings)
+  root.querySelector<HTMLButtonElement>('.bp-rail-item[title="会话"]')?.addEventListener("click", () => conversation.focus())
 
   return view
 }

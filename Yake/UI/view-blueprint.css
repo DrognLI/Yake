@@ -134,6 +134,17 @@ body[data-view="blueprint"] {
   color: #0a2238;
 }
 
+.bp-new {
+  border-style: dashed;
+  color: #8fd3ff;
+  font-size: 13px;
+}
+
+.bp-new:hover {
+  background: rgba(143, 211, 255, 0.12);
+  border-color: #8fd3ff;
+}
+
 .bp-rail-item:hover:not(.on) {
   border-color: #8fd3ff;
   color: #cfe9ff;
