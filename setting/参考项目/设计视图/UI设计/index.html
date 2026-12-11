@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Yake · UI 设计视图</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 44px 40px 60px;
+    background: #101114; color: #e8e8e6;
+    font-family: "Inter", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  .head { max-width: 1080px; margin: 0 auto 30px; display: flex; align-items: flex-end; gap: 20px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+  .sub { color: #8b8e94; font-size: 12.5px; line-height: 1.7; max-width: 520px; }
+  .sp { flex: 1; }
+  .tag { font-family: ui-monospace, monospace; font-size: 10.5px; letter-spacing: .12em; color: #d7b24a; border: 1px solid #34363b; padding: 3px 8px; }
+  .grid { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  a.card {
+    display: block; text-decoration: none; color: inherit;
+    border: 1px solid #2a2c31; background: #17181c; padding: 16px 16px 14px;
+    transition: border-color .15s ease, transform .1s ease;
+  }
+  a.card:hover { border-color: #4a4d54; transform: translateY(-1px); }
+  .card-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .idx { font-family: ui-monospace, monospace; font-size: 11px; color: #6f7278; }
+  .name { font-size: 15px; font-weight: 600; }
+  .en { margin-left: auto; font-family: ui-monospace, monospace; font-size: 10px; color: #6f7278; letter-spacing: .1em; }
+  .desc { font-size: 12px; line-height: 1.65; color: #a2a5ab; min-height: 40px; }
+  .palette { display: flex; gap: 5px; margin-top: 12px; }
+  .palette i { width: 26px; height: 26px; display: block; border: 1px solid rgba(255,255,255,.08); }
+  .palette span { margin-left: 8px; font-family: ui-monospace, monospace; font-size: 10px; color: #6f7278; align-self: center; }
+  .foot { max-width: 1080px; margin: 26px auto 0; font-size: 11px; color: #6f7278; line-height: 1.8; }
+  .foot code { font-family: ui-monospace, monospace; color: #a2a5ab; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>Yake · 界面方向</h1>
+      <div class="sub">五套布局与风格候选，聚焦逆向工程与风控分析工作台。仅作视图，未接入应用。</div>
+    </div>
+    <div class="sp"></div>
+    <div class="tag">DESIGN PROPOSALS · 05</div>
+  </div>
+
+  <div class="grid">
+    <a class="card" href="./01-blueprint.html">
+      <div class="card-top"><span class="idx">01</span><span class="name">图纸</span><span class="en">BLUEPRINT</span></div>
+      <div class="desc">深蓝工程图纸底纹，节点式调用链 + 右侧属性检查器 + 底部事件日志。适合定位结构与证据链。</div>
+      <div class="palette"><i style="background:#0a2238"></i><i style="background:#0e2c4d"></i><i style="background:#8fd3ff"></i><i style="background:#ffd479"></i><i style="background:#dcecf9"></i><span>#0A2238 · #8FD3FF</span></div>
+    </a>
+
+    <a class="card" href="./02-case-file.html">
+      <div class="card-top"><span class="idx">02</span><span class="name">档案</span><span class="en">CASE FILE</span></div>
+      <div class="desc">冷灰绿文档纸，左侧案件索引、中间正文、右侧边注与印章。适合长文报告与结论沉淀。</div>
+      <div class="palette"><i style="background:#e4e9e3"></i><i style="background:#fbfbf8"></i><i style="background:#7a2e2a"></i><i style="background:#23261f"></i><i style="background:#c9cec5"></i><span>#E4E9E3 · #7A2E2A</span></div>
+    </a>
+
+    <a class="card" href="./03-control-desk.html">
+      <div class="card-top"><span class="idx">03</span><span class="name">控制台</span><span class="en">CONTROL DESK</span></div>
+      <div class="desc">浅色非对称双栏：左对话、右证据栏（文件 / 流量 / 差异）。适合作为日常主力工作界面。</div>
+      <div class="palette"><i style="background:#eef1f4"></i><i style="background:#ffffff"></i><i style="background:#0a63c9"></i><i style="background:#1f2933"></i><i style="background:#d8dde3"></i><span>#EEF1F4 · #0A63C9</span></div>
+    </a>
+
+    <a class="card" href="./04-console.html">
+      <div class="card-top"><span class="idx">04</span><span class="name">控制室</span><span class="en">CONSOLE</span></div>
+      <div class="desc">炭黑终端三栏：会话 / 日志流 / 实时检查器（寄存器、栈、hook）。适合 Frida 动态调试。</div>
+      <div class="palette"><i style="background:#12100e"></i><i style="background:#1a1714"></i><i style="background:#d08a3e"></i><i style="background:#8fbf88"></i><i style="background:#e6dccd"></i><span>#12100E · #D08A3E</span></div>
+    </a>
+
+    <a class="card" href="./05-contact-sheet.html">
+      <div class="card-top"><span class="idx">05</span><span class="name">接触印相</span><span class="en">CONTACT SHEET</span></div>
+      <div class="desc">暗房胶片意象，证据九宫格 + 右侧会话摘要。适合横向比对多个样本、抓包与差异帧。</div>
+      <div class="palette"><i style="background:#17181a"></i><i style="background:#1f2124"></i><i style="background:#d7b24a"></i><i style="background:#8fbf88"></i><i style="background:#e6e6e4"></i><span>#17181A · #D7B24A</span></div>
+    </a>
+
+    <a class="card" href="./README.md">
+      <div class="card-top"><span class="idx">06</span><span class="name">设计说明</span><span class="en">README</span></div>
+      <div class="desc">每套布局的取向、结构线框、配色与字体，以及三套组合使用的建议。</div>
+      <div class="palette"><i style="background:#2a2c31"></i><i style="background:#4a4d54"></i><i style="background:#a2a5ab"></i><i style="background:#e8e8e6"></i><span>设计依据：frontend-design skill</span></div>
+    </a>
+  </div>
+
+  <div class="foot">
+    视图为静态 HTML，按 1280 × 820 桌面窗口设计；同目录下 <code>*.png</code> 为渲染截图。<br>
+    设计方法参考 <code>../SKILL/frontend-design/SKILL.md</code>：先定主题与排版，再批评是否落入模板默认。
+  </div>
+</body>
+</html>

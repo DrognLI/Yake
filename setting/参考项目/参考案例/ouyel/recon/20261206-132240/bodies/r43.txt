@@ -1,0 +1,1 @@
+{"beginTime":"09:00","endTime":"16:30"}

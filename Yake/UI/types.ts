@@ -1,0 +1,33 @@
+// 渲染进程使用的类型与全局桥声明。只引用类型，不引入主进程运行时代码。
+
+import type { AppInfo, BootstrapResult } from "../../setting/Yake-API/app/app.ts"
+import type { AppEvent, IpcErr, IpcOk } from "../../setting/Yake-API/ipc/ipc.ts"
+import type { SessionSnapshot, UiMessage } from "../../setting/Yake-API/session/session.ts"
+import type { ProxyStatus } from "../../setting/Yake-API/proxy-check/proxy-check.ts"
+
+export type YakeBridge = {
+  bootstrap: () => Promise<BootstrapResult>
+  prompt: (text: string) => Promise<IpcOk | IpcErr>
+  stop: () => Promise<IpcOk>
+  reset: () => Promise<IpcOk>
+  session: () => Promise<SessionSnapshot>
+  update: (patch: {
+    model?: string
+    provider?: string
+    jailbreak?: boolean
+    max_steps?: number
+    apiKey?: string
+    ui_view?: "blueprint" | "case" | "desk"
+    proxy?: { enabled?: boolean; url?: string }
+  }) => Promise<IpcOk<{ info: AppInfo }> | IpcErr>
+  testProxy: (url?: string) => Promise<{ ok: true; status: ProxyStatus } | IpcErr>
+  onEvent: (handler: (event: AppEvent) => void) => () => void
+}
+
+declare global {
+  interface Window {
+    yake: YakeBridge
+  }
+}
+
+export type { AppEvent, AppInfo, UiMessage }

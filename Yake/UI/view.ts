@@ -1,0 +1,25 @@
+// 视图接口：每套界面只负责框架与外观，会话事件走同一套引擎。
+
+import type { AppEvent, AppInfo } from "./types.ts"
+
+export type ViewActions = {
+  send: (text: string) => void
+  stop: () => void
+  reset: () => void
+  setModel: (modelId: string) => void
+  openSettings: () => void
+}
+
+export type ViewContext = {
+  root: HTMLElement
+  actions: ViewActions
+}
+
+export type UiView = {
+  mount: (info: AppInfo) => void
+  updateInfo: (info: AppInfo) => void
+  event: (event: AppEvent) => void
+  focus: () => void
+}
+
+export type ViewFactory = (context: ViewContext) => UiView

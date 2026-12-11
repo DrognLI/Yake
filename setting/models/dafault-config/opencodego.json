@@ -1,0 +1,490 @@
+{
+  "version": 1,
+  "provider": {
+    "id": "opencodego",
+    "display_name": "OpenCode Zen (Go)",
+    "base_url": "https://opencode.ai/zen/go/v1",
+    "api_key": "",
+    "api_key_env": "OPENCODE_GO_API_KEY",
+    "auth": "bearer",
+    "stream": true,
+    "timeout_ms": 300000,
+    "headers": {
+      "User-Agent": "PaperBoat-Agent/0.1"
+    },
+    "session_header": "x-opencode-session"
+  },
+  "defaults": {
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "high",
+    "max_output_tokens": 4194304,
+    "temperature": 0.7
+  },
+  "models": {
+    "deepseek-v4.1-flash": {
+      "display_name": "DeepSeek V4.1 Flash 1017",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 384000,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "deepseek-v4-pro": {
+      "display_name": "DeepSeek V4 Pro",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 384000,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "high",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "glm-5.3": {
+      "display_name": "GLM-5.3",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "grok-4.7": {
+      "display_name": "Grok 4.7",
+      "api": "responses",
+      "context_window": 500000,
+      "max_output_tokens": 500000,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default": "high"
+      }
+    },
+    "muse-spark-1.2-contributor": {
+      "display_name": "Muse Spark 1.2 Contributor",
+      "api": "responses",
+      "context_window": 1048576,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default": "high"
+      }
+    },
+    "muse-spark-1.3-contributor": {
+      "display_name": "Muse Spark 1.3 Contributor",
+      "api": "responses",
+      "context_window": 1048576,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default": "high"
+      }
+    },
+    "glm-5.3-flash": {
+      "display_name": "GLM-5.3-Flash",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "gpt-5.6-luna": {
+      "display_name": "GPT-5.6 Luna",
+      "api": "responses",
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "gpt-6-luna": {
+      "display_name": "GPT-6 Luna",
+      "api": "responses",
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      }
+    },
+    "claude-haiku-5-5": {
+      "display_name": "Claude Haiku 5.5",
+      "api": "messages",
+      "context_window": 1000000,
+      "max_output_tokens": 128000,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      }
+    },
+    "kimi-k3": {
+      "display_name": "Kimi K3",
+      "api": "chat-completions",
+      "context_window": 1048576,
+      "max_output_tokens": 1048576,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "max"
+        ],
+        "default": "max"
+      }
+    },
+    "mimo-v2.6-flash": {
+      "display_name": "MiMo-V2.6-Flash",
+      "api": "chat-completions",
+      "context_window": 1048576,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "default": ""
+      }
+    },
+    "mimo-v2.6-pro": {
+      "display_name": "MiMo-V2.6-Pro",
+      "api": "chat-completions",
+      "context_window": 1048576,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "default": ""
+      }
+    },
+    "minimax-m3": {
+      "display_name": "MiniMax-M3",
+      "api": "messages",
+      "context_window": 1000000,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "default": ""
+      }
+    },
+    "minimax-m3.1-flash": {
+      "display_name": "MiniMax M3.1 Flash",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 524288,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      }
+    },
+    "qwen3.8-max": {
+      "display_name": "Qwen3.8 Max",
+      "api": "messages",
+      "context_window": 1000000,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ],
+        "default": "medium"
+      }
+    },
+    "qwen3.8-flash": {
+      "display_name": "Qwen3.8 Flash",
+      "api": "messages",
+      "context_window": 1000000,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "xhigh"
+        ],
+        "default": "medium"
+      }
+    },
+    "qwen3.7-plus": {
+      "display_name": "Qwen3.7 Plus",
+      "api": "messages",
+      "context_window": 1000000,
+      "max_output_tokens": 65536,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "default": ""
+      }
+    },
+    "kimi-k3.1-pro": {
+      "display_name": "Kimi K3.1 Pro",
+      "api": "chat-completions",
+      "context_window": 1048576,
+      "max_output_tokens": 1048576,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "default": "max"
+      }
+    },
+    "iceman-contributor-free": {
+      "display_name": "Iceman Contributor Free",
+      "api": "chat-completions",
+      "context_window": 262144,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "default": ""
+      }
+    },
+    "gemini-4-argon": {
+      "display_name": "Gemini 4 Argon",
+      "api": "interactions",
+      "context_window": 1048576,
+      "max_output_tokens": 65536,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "high"
+      }
+    },
+    "hy4": {
+      "display_name": "Hy4",
+      "api": "chat-completions",
+      "context_window": 1048576,
+      "max_output_tokens": 65536,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "high"
+        ],
+        "default": "high"
+      }
+    },
+    "qwen4-max": {
+      "display_name": "Qwen4 Max",
+      "api": "messages",
+      "context_window": 1000000,
+      "max_output_tokens": 262144,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "xhigh"
+        ],
+        "default": "high"
+      }
+    },
+    "longcat-2.5": {
+      "display_name": "LongCat-2.5",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 262144,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "default": ""
+      }
+    },
+    "step-5": {
+      "display_name": "Step 5",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 65536,
+      "reasoning": {
+        "supported": true,
+        "efforts": [],
+        "default": ""
+      }
+    },
+    "hy4-flash": {
+      "display_name": "Hy4 flash",
+      "api": "chat-completions",
+      "context_window": 1048576,
+      "max_output_tokens": 65536,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "none",
+          "high"
+        ],
+        "default": "high"
+      }
+    },
+    "beam-contributor": {
+      "display_name": "Beam Contributor",
+      "api": "chat-completions",
+      "context_window": 1048576,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "glm-5.4": {
+      "display_name": "GLM-5.4",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 131072,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "minimax-m4": {
+      "display_name": "MiniMax M4",
+      "api": "chat-completions",
+      "context_window": 1000000,
+      "max_output_tokens": 262144,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "max"
+      }
+    },
+    "subq-savant-1.4-free": {
+      "display_name": "SubQ Savant 1.4 Free",
+      "api": "responses",
+      "context_window": 4194304,
+      "max_output_tokens": 4194304,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "default": "high"
+      }
+    },
+    "muse-ember-1.1-free": {
+      "display_name": "Muse Ember 1.1 Free",
+      "api": "responses",
+      "context_window": 1048576,
+      "max_output_tokens": 270000,
+      "reasoning": {
+        "supported": true,
+        "efforts": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "high"
+      }
+    }
+  },
+  "notes": [
+    "provider 层只描述一次：网关地址、密钥、认证方式、超时、是否流式。所有模型共用，不重复写。",
+    "models 层每个模型只写差异字段：display_name（默认显示昵称）、api（协议风格）、context_window（上下文上限）、max_output_tokens（该模型输出能力上限）、reasoning（是否支持思考等级及可选档位）。",
+    "defaults 层是“没指定时用什么”：切模型只需在 .env 里改 MODEL 一行，其余自动对齐。",
+    "defaults.max_output_tokens 是全局闸门：实际单次上限 = min(闸门, 模型能力上限 max_output_tokens)，显式构建参数优先但同样不超过模型上限。闸门设为 4194304（全模型最大能力值）即等同 OpenCode 配置——每个模型按其 limit.output 取上限（如 muse-ember-1.1-free 为 270000）。注意推理 token 也计入该上限，写大文件时不要把闸门调太小（8192 会截断工具参数）。",
+    "api_key 优先取环境变量 api_key_env，未设置时才用本文件的 api_key；.env 用于切换模型，不用来放密钥。",
+    "api 取值含义：chat-completions 走 /chat/completions；responses 走 /responses；messages 走 Anthropic 风格 /messages。不同协议不能混用同一套请求体。",
+    "模型清单以官方 GET https://opencode.ai/zen/go/v1/models 为准（2026-12-09 拉取：31 个 chat 模型收录；3 个 decision、3 个 embedding 不参与对话，未收录）。",
+    "api 取 recommended_api：chat-completions 与 responses 已实现可直接调用（Build_model.ts 内部统一消息模型，边界翻译）；messages / interactions 仅收录配置，构建阶段报「尚未实现该协议」。",
+    "未列出的新模型可直接追加，字段照抄现有条目即可；完整清单可随时用 /models 接口拉取后按 capabilities.reasoning.effort 与 limit.context/output 重建。"
+  ]
+}

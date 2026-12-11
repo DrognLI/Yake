@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="//cdn-ng.ouyeel.com/statics/home-x/favicon.ico">
+    <meta name="viewport" content="width=device-width">
+    <title>欧冶 - 钢铁交易，首选欧冶！</title>
+    <meta content="PXkHsZhj2CgzCYPQsLfji9LcPosKNOCoCuuvC0.rlDZ_s2346.E1726ewkxMb.DtfaW7QdTs9sdOGSUwdhyANyLK.n9SgGOJ4kNVxmsK4WYlKliCH7iSqrW5b1ybuL3JDj9bm.foXVMiRRrOoGoraTI0iSjRdGHj0BopYZ4aH2QJufNyvmkbjVNz5jXelnzMIb8kQNqQ0E3" r="m"><!--[if lt IE 9]><script r='m'>document.createElement("section")</script><![endif]--><script type="text/javascript" r='m'>$_ts=window['$_ts'];if(!$_ts)$_ts={};$_ts.nsd=61523;$_ts.cd="qh7drpAltn3lkPEmxGWiEGAhqcG3cc3rkPECxGQmcq7qxGVbqGgKcaqbJc3rkf3lr1WErcqhqc3oxOqimP3kkPElcaqbq13Dkf3dqc3lxGVimP3cEa9lEP3liPEmcaqLDqLhqc3cxGWimOZqtrGhcaqbqc3rkf3lr1W5rr0brGgPqn3mkPEccaqbJn3qkf3hqc3DxGQimP3lEuZlEc3lkPEmcaqbqP3kkf3dqc3rxG3imG7qxGAbrAgKxOlOER0qJOlcrsESv1hplxqfGiq.l8SIlWGG9W9JEINPRn0UDVPoITZcEx7OGGqmqGQlrhErSTyyxs30STw3Yv3dwloupYwFVb0aVWL63VAGHYe._Dy7tKSnFDbSMoYNMPzjQHmXhDz6FCGNZ6w7FYZ.xOF.AoNXWugaUd2npkxB1lT9uox7MvW2H24uwCSNhb2SFIlXMvrXFnf._Dy7tKSnFDbSMoYNM2LLx_97MD2sUKTbToYAYbTmMVuZVkJEF9qbHZR7wK2XtCNaZKg7F6w.FcvuwCSNhb2SFIlXMvrXFT9NBuw03D0aHKHQVoNqplzu3JYaWKrD3lVvNT2XQDy.tDBLMbaNMoxLFMm7wK2XtCNaZKg7F6w.FmPSEk2LMoeAsBpuW02U3mS05OQXJoYTFVtdimz.wCzLtIJ6MD9XFUmNZ1yXQDy.tDBLMbaNMoxLFQqXE9w7WVQZCsR9Mv7uAmcNVmfNsoTmYwLGi2y7QbfN7KSTFKg.FvkSMPS.wCzLtIJ6MD9XFUmNZYZ7x0rCs06S3kYkAD2qI_Y9FlyXRswOuKWPHT2NQKvShbyaMb7LF5fXMc27QbfN7KSTFKg.FvkSM20NElp0MeYWVmShKDTj52RoJDNmAouo30lvimSjQHmXhDz6FCGNZ6w7F1yNQKvShbyaMb7LF5fXMmGXxVyouKN0300S11B3RvfXJKrOwXwX30AGHYe._Dy7tKSnFDbSMoYNMPzjQHmXhDz6FCGNZ6w7FYZ.x94VQv2nsoE01ieXMKwCw9Rcd2fLJlW2H24uwCSNhb2SFIlXMvrXFnf._Dy7tKSnFDbSMoYNM2LLxZfhYKfxW9NvjvwSY03nR9uswsxtsv3bHZR7wK2XtCNaZKg7F6w.FcvuwCSNhb2SFIlXMvrXFT9NBCSrJ6xURT5986Q.wsJqQIzpVvSTF0VvNT2MUPrRtCIL8CY6hC2OtXevQCN6wKwG7bY2QVSPQ0OgQUJ9RKxoFXf7wcQXQ6Ra5mZ7UPrRtC.SF6RGhCp7Ri9z3KmBMbLj4CTBFcTG3UoI802fEczaw5fvU12RxYLjdvmN3ba2tooBwCY3UnzjQHmXhDz6FCGNZ6w7F1yNQKvShbyaMbzRtMenU02HI0xASkrjIlReVvIlWUWZ3memx_wRMvrXFnf._Dy7tKSnFDbSMoYNMPzjQHmXhDz6FCf371r0M6JeIokRRbZC3V3aMtNjRVSUYUw0BufMF6w.FcvuwCSNhb2SFIlXMvrXFnf._Dy7tKSnFDvqhPxeR9rsYQy93vxHskWaj9yTs6pBY967EkN8MoxLFMm7wK2XtCNaZKg7F6w.FcvuwCSNhb2SFImII127QbfNaqGq6CzdR9MdVVleiVaSFex3sorbHDRE_YpYAlYDHTddRDJYWUlZHBrxF2lTUb7SN23aMOJjJocLACRUpuSn3wN9RlmGW2pV0OQ4HV2AAb4_ACffK2weHzwXwCwjYCxb.vm0RnaSWut73uQShDT6H7pGWOw0UVNe0D3aQ1aSWut73uQShDT6HBNJwVmbAbfvuVw1pk2bVDI38lfAwlxP1dEyQkW6w92o5krxQCA0HuuoK0SbVTyQwXpOpn70WkW0dkV0tCf0H0uSFsfVAmrXYHS_RP70WkW0dkV0tCf0rqKwquqmquVlmBYCwoYSHsaCNkVgHsETJO5NJOWmrkluWjSOJaVrWsWavAGSJsL0Jst9WOqeqGWaJFA0qrUkqufCRq3_5KChyT5VdMqDqf8qwVJQquGPNAD3vaEmraVkrcVZhLADNFYQESxAL1BPWhM1bCCLwEzYOiNuuysbELEocR0EWsQTJuaCju3CJqEDJqKUWuQZJkEnJ_A6iAVcraAmvAErJAEDWaKwqGqmr2GGMwWcrmLbE0ambY09EKaoqmjyUVamquqlrtgcqsV";if($_ts.lcd)$_ts.lcd();</script><script type="text/javascript" charset="utf-8" src="/vdGfdDb5PQO5/Yb22vZNxMd0t.6771a74.js" r='m'></script><script type='text/javascript'>
+
+        (function () {
+            var host = location.hostname || '';
+            var isDevOrTest = /^(localhost|127\.0\.0\.1)$/.test(host)
+            || /(?:\bdev\b|\btest\b|\bstg\b|qa)/i.test(host)
+
+            if (isDevOrTest) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = '//test-resource-ng.ouyeel.com/statics/public2/js/otrack.js?v=1768806407218';
+            document.head.appendChild(s);
+            } else {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = '//cdn-ng.ouyeel.com/statics/public2/js/otrack.js?v=1768806407218';
+            document.head.appendChild(s);
+            }
+        })();
+
+          (function(w, d, s, q, i) {
+              w[q] = w[q] || [];
+              var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
+              j.async = true;
+              j.id = 'beacon-aplus';
+              j.src = 'https://d.alicdn.com/alilog/mlog/aplus/' + i + '.js';
+              f.parentNode.insertBefore(j, f);
+          })(window, document, 'script', 'aplus_queue', '203467608');
+
+          // (function () {
+              var getCookieVal = function (cookieName) {
+                  var result = new RegExp('(?:^|; )' + encodeURIComponent(cookieName) + '=([^;]*)').exec(document.cookie);
+                  return result ? decodeURIComponent(result[1]) : null
+              };
+              // !function(e,t,n,g,i){e[i]=e[i]||function(){(e[i].q=e[i].q||[]).push(arguments)},n=t.createElement("script"),tag=t.getElementsByTagName("script")[0],n.async=1,n.src=('https:'==document.location.protocol?'https://':'http://')+g,tag.parentNode.insertBefore(n,tag)}(window,document,"script","assets.giocdn.com/2.1/gio.js","gio");
+              gio =  function() {};
+              //gio('init', 'xxxx', {});
+              //gio('setUserId', getCookieVal('un'));
+              //gio('app.set','company_id',  getCookieVal('uc'));
+              //gio('people.set','company_id',  getCookieVal('uc'));
+              //gio('people.set','company_name',  decodeURIComponent(getCookieVal('ucn')));
+              //gio('send');
+          // })();
+
+          // 集成应用的 appKey
+          aplus_queue.push({
+              action: 'aplus.setMetaInfo',
+              arguments: ['appKey', '67e39c7348ac1b4f87f80e11'] // 替换为你的 appKey
+          });
+
+          // 启用手动 PV（关闭自动 PV）
+          aplus_queue.push({
+              action: 'aplus.setMetaInfo',
+              arguments: ['aplus-waiting', 'MAN']
+          });
+
+          aplus_queue.push({
+              action: 'aplus.setMetaInfo',
+              arguments: ['_user_id', getCookieVal('un')]
+          });
+
+          aplus_queue.push({
+              action: 'aplus.setMetaInfo',
+              arguments: ['company_id', getCookieVal('uc')]
+          });
+
+          aplus_queue.push({
+              action: 'aplus.setMetaInfo',
+              arguments: ['company_name', decodeURIComponent(getCookieVal('ucn'))]
+          });
+
+          // 指定用作计算 umid 的 id 类型
+          aplus_queue.push({
+              action: 'aplus.setMetaInfo',
+              arguments: ['aplus-idtype', 'cnaid'] // 替换为你的 id 类型
+          });
+      </script>
+    <script type="module" crossorigin src="//cdn-ng.ouyeel.com/statics/home-x/assets/index-BmYyE31z.js"></script>
+    <link rel="stylesheet" crossorigin href="//cdn-ng.ouyeel.com/statics/home-x/assets/index-7XrTjcBV.css">
+  </head>
+  <body>
+    <div id="app"></div>
+
+  </body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Yake · 接触印相</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #17181a; color: #e6e6e4;
+    font-family: "Inter", "Noto Sans CJK SC", system-ui, sans-serif;
+    font-size: 12px; overflow: hidden;
+  }
+  .app { display: grid; grid-template-rows: 58px 1fr 30px; height: 100vh; }
+
+  .top { display: flex; align-items: center; gap: 18px; padding: 0 20px; border-bottom: 1px solid #2c2f33; }
+  .brand { font-size: 14px; font-weight: 650; letter-spacing: .02em; }
+  .brand i { font-style: normal; color: #d7b24a; }
+  .roll { font-family: ui-monospace, monospace; font-size: 10.5px; letter-spacing: .14em; color: #8a8d90; }
+  .sp { flex: 1; }
+  .meta { font-family: ui-monospace, monospace; font-size: 10.5px; color: #8a8d90; }
+  .meta em { font-style: normal; color: #d7b24a; }
+
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+
+  /* 接触印相 */
+  .sheet { min-height: 0; overflow: hidden; padding: 18px 22px; position: relative; }
+  .sheet::before, .sheet::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 12px;
+    background-image: radial-gradient(circle at 6px 6px, #2c2f33 3.5px, transparent 4px);
+    background-size: 18px 12px; opacity: .9;
+  }
+  .sheet::before { top: 0; }
+  .sheet::after { bottom: 0; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; height: 100%; }
+  .frame {
+    display: flex; flex-direction: column; min-height: 0;
+    background: #1f2124; border: 1px solid #2c2f33;
+  }
+  .frame.on { border-color: #d7b24a; }
+  .frame-head {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+    border-bottom: 1px solid #2c2f33; font-family: ui-monospace, monospace; font-size: 10px; color: #8a8d90;
+  }
+  .frame-head b { color: #d7b24a; font-weight: 400; letter-spacing: .1em; }
+  .frame-head .type { margin-left: auto; color: #6f7276; }
+  .shot { flex: 1; min-height: 0; padding: 9px 10px; font-family: ui-monospace, monospace; font-size: 9.8px; line-height: 1.65; color: #b9bcbe; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+  .shot .k { color: #d7b24a; }
+  .shot .g { color: #8fbf88; }
+  .shot .r { color: #c97a6a; }
+  .shot .c { color: #6f7276; }
+  .shot.rows { white-space: normal; }
+  .shot .row { display: flex; justify-content: space-between; border-bottom: 1px solid #26292c; padding: 2px 0; }
+  .shot .bar { height: 4px; background: #2c2f33; margin: 4px 0; }
+  .shot .bar i { display: block; height: 4px; background: #d7b24a; }
+  .cap { padding: 7px 10px; border-top: 1px solid #2c2f33; font-size: 10.5px; color: #c8cacc; line-height: 1.5; }
+  .cap span { color: #6f7276; }
+
+  /* 右侧 */
+  .side { border-left: 1px solid #2c2f33; display: flex; flex-direction: column; min-height: 0; }
+  .side-head { padding: 14px 16px 10px; font-family: ui-monospace, monospace; font-size: 9.5px; letter-spacing: .18em; color: #6f7276; }
+  .digest { flex: 1; overflow: hidden; padding: 0 16px; }
+  .m { margin-bottom: 13px; }
+  .m .who { font-size: 10px; color: #6f7276; margin-bottom: 4px; }
+  .m .who b { color: #d7b24a; font-weight: 500; }
+  .m p { margin: 0; font-size: 11.5px; line-height: 1.65; color: #c8cacc; }
+  .m .mono { font-family: ui-monospace, monospace; font-size: 10.5px; color: #e6e6e4; }
+  .divider { height: 1px; background: #2c2f33; margin: 12px 0; }
+  .note { font-size: 10.5px; line-height: 1.6; color: #8a8d90; }
+  .note b { color: #d7b24a; font-weight: 500; }
+  .side-foot { padding: 10px 16px 14px; border-top: 1px solid #2c2f33; font-family: ui-monospace, monospace; font-size: 9.5px; color: #6f7276; line-height: 1.8; }
+
+  .status { display: flex; align-items: center; gap: 18px; padding: 0 18px; border-top: 1px solid #2c2f33; font-family: ui-monospace, monospace; font-size: 9.5px; color: #6f7276; }
+  .status .sp { flex: 1; }
+  .status em { font-style: normal; color: #c8cacc; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">Yake<i>/</i> 接触印相</div>
+    <div class="roll">ROLL 2026-1211 · 31 FRAMES · 6 SELECTED</div>
+    <div class="sp"></div>
+    <div class="meta">muse-ember-1.1 · proxy <em>jp-tokyo 82ms</em></div>
+  </header>
+
+  <div class="body">
+    <main class="sheet">
+      <div class="grid">
+        <article class="frame on">
+          <div class="frame-head"><b>F-03</b> dex <span class="type">classes.dex</span></div>
+          <div class="shot"><span class="c">// RiskAgent.java</span>
+RiskAgent.collectAll(Manager m) {
+  Map f = <span class="k">Native.collect</span>(m);
+  f.put(<span class="k">"ts"</span>, now() / 1000);
+  <span class="r">report</span>(<span class="k">sign</span>(f), f);
+}
+<span class="c">// 12 fields, sign over 9</span></div>
+          <div class="cap">采集入口：12 字段，签名只取 9 个。<span>E-03</span></div>
+        </article>
+
+        <article class="frame">
+          <div class="frame-head"><b>F-07</b> so <span class="type">librisk.so</span></div>
+          <div class="shot"><span class="c">0x4F2C0  collect</span>
+<span class="c">0x4F8A4  sign</span>
+0x4F8B0  <span class="k">adrp x0, #0x9d000</span>
+0x4F8B4  <span class="k">add  x0, x0, #0x2c</span>
+0x4F8B8  <span class="k">bl   hmac_sha256</span>
+<span class="c">key @ 0x9D02C (16B)</span></div>
+          <div class="cap">签名函数偏移与 key 位置。<span>E-07</span></div>
+        </article>
+
+        <article class="frame">
+          <div class="frame-head"><b>F-09</b> pcap <span class="type">report.har</span></div>
+          <div class="shot rows"><span class="row"><span>POST /v3/report</span><span class="g">200</span></span>
+<span class="row"><span>content-encoding</span><span>gzip</span></span>
+<span class="row"><span>x-risk-flag</span><span class="r">2</span></span>
+<span class="row"><span>sign</span><span>9f2c…41ab</span></span>
+<span class="row"><span>size</span><span>1.2 KB</span></span>
+<span class="c">// hook detected</span></div>
+          <div class="cap">命中 hook 后 risk_flag=2，服务端仍 200。<span>E-09</span></div>
+        </article>
+
+        <article class="frame">
+          <div class="frame-head"><b>F-12</b> hook <span class="type">collect.js</span></div>
+          <div class="shot"><span class="k">Interceptor.attach</span>(base.add(<span class="k">0x4F2C0</span>), {
+  onEnter(args) {
+    <span class="k">this</span>.pkg = args[0].readUtf8String();
+  },
+  onLeave(ret) {
+    console.log(<span class="g">dump(ret)</span>);
+  }
+});</div>
+          <div class="cap">采集函数 hook，读出 12 字段。<span>E-12</span></div>
+        </article>
+
+        <article class="frame">
+          <div class="frame-head"><b>F-18</b> env <span class="type">fingerprint</span></div>
+          <div class="shot rows"><span class="row"><span>oaid</span><span class="r">empty</span></span>
+<span class="row"><span>imei</span><span>86…</span></span>
+<span class="row"><span>model</span><span>MI 13</span></span>
+<span class="row"><span>root</span><span class="r">false</span></span>
+<span class="row"><span>hook</span><span class="r">true</span></span>
+<span class="row"><span>vm</span><span>false</span></span></div>
+          <div class="cap">设备环境 12 项，hook 与 oaid 为空是重点。<span>E-18</span></div>
+        </article>
+
+        <article class="frame">
+          <div class="frame-head"><b>F-24</b> diff <span class="type">baseline</span></div>
+          <div class="shot"><span class="c"># 无 hook 基线 vs 当前</span>
+<span class="r">- risk_flag: 0</span>
+<span class="g">+ risk_flag: 2</span>
+  sign: same
+  probe: <span class="r">missing</span>
+<span class="c">// 1 field differs</span></div>
+          <div class="cap">基线与 hook 场景只差 risk_flag。<span>E-24</span></div>
+        </article>
+      </div>
+    </main>
+
+    <aside class="side">
+      <div class="side-head">会话摘要 / 12 轮</div>
+      <div class="digest">
+        <div class="m">
+          <div class="who">你</div>
+          <p>先确认采集函数到底拿了哪些字段，再还原签名。</p>
+        </div>
+        <div class="m">
+          <div class="who"><b>Yake</b></div>
+          <p>采集 12 项，签名 9 项。<span class="mono">oaid</span> 为空时回落 <span class="mono">imei</span>，这可能是改机判定点。</p>
+        </div>
+        <div class="divider"></div>
+        <div class="m">
+          <div class="who">你</div>
+          <p>hook 之后上报值变了，先别急着下结论。</p>
+        </div>
+        <div class="m">
+          <div class="who"><b>Yake</b></div>
+          <p>命中 hook 时 <span class="mono">risk_flag=2</span>，请求仍 200。需要一次无 hook 基线对比。</p>
+        </div>
+        <div class="divider"></div>
+        <div class="note"><b>待办</b> 补基线抓包；核对 E-03 与 E-07 的 key 是否同源；确认 risk_flag 是否只在检测命中时出现。</div>
+      </div>
+      <div class="side-foot">31 帧 · 6 入选<br>模型 muse-ember-1.1<br>代理 jp-tokyo · 82ms · 纯净度 86</div>
+    </aside>
+  </div>
+
+  <footer class="status">
+    <span>idle</span>
+    <span>tokens <em>8,214</em> / 1,048,576</span>
+    <span class="sp"></span>
+    <span>evidence 31 · sessions 4</span>
+  </footer>
+</div>
+</body>
+</html>

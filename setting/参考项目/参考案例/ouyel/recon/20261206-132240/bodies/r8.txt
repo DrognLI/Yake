@@ -1,0 +1,274 @@
+;OYEELTRACK  = function(conf){
+    this.conf = conf || {};
+};
+var _oys =  _oys || [];
+OYEELTRACK.prototype = {
+    constructor:OYEELTRACK,
+    init:function () {
+        this.reconfig(this.conf);
+        return this;
+    },
+    reconfig:function(conf){
+        /** 统计代码发送的url**/
+        this.url = conf.url;
+        /** 统计代码 统计的元素 **/
+        this.eventAttr = conf.eventAttr || "o-event";
+        /** 统计代码 额外的数据 **/
+        this.eventData = conf.eventData || "o-data";
+        /** **/
+        this.eventField = conf.eventField || "operationType";
+        /** 页面加载 发送数据 **/
+        this.pageLoadTrack = conf.pageLoadTrack || false;
+        this.fn = conf.fn || trackUtils.parseData;
+    },
+    pageReady:function(){
+        this.setPageData();
+        if(this.pageLoadTrack){
+            var _data = {};
+            for(var i=0;i<window._oys.length;i++){
+                var ele = window._oys[i];
+                _data[ele[1]]=ele[2];
+            }
+            this.sendData(_data);
+        }
+
+        // 当前页面的链接
+        
+
+    },
+    getCookie:function (cookieName) {
+        var result = new RegExp('(?:^|; )' + encodeURIComponent(cookieName) + '=([^;]*)').exec(document.cookie);
+        return result ? decodeURIComponent(result[1]) : null
+    },
+    eventCallBack:function(e){
+        e = e || window.event;
+        var ob = e.target;
+        //取消勾选时不发送请求的埋点
+        var checkboxList = ['P0100114']
+        // 将jQuery写法改为原生写法
+        if (checkboxList.indexOf(ob.getAttribute('o-event'))>-1&&ob.checked){
+        // if (checkboxList.indexOf($(ob).attr("o-event"))>-1&&$(ob)[0].checked){
+            return;
+        }
+        var eventName = ob.getAttribute(this.eventAttr);
+
+        while(!eventName && ob.parentNode &&ob.parentNode.nodeName!='#document'){
+            ob = ob.parentNode;
+
+            eventName = ob.getAttribute(this.eventAttr);
+        }
+
+        if(eventName){
+            var eleTxt = ob.textContent.trim();
+            var data = ob.getAttribute(this.eventData);
+            if(data && this.fn){
+                data = this.mergePageData(this.fn(data));
+                if(data instanceof Array){
+                    for(var i in data){
+                        data[i][this.eventField] = eventName;
+                    }
+                    data["eleTxt"] = eleTxt;
+                }else if(data instanceof Object){
+                    data[this.eventField] = eventName;
+                    data["eleTxt"] = eleTxt;
+                }else {
+                    data = {"trackData":data};
+                    data[this.eventField] = eventName;
+                    data["eleTxt"] = eleTxt;
+
+                }
+                this.sendData(data);
+            }
+        }
+
+    },
+    setPageData:function () {
+        window._oys.push(["PS","operationUrl",location.href]);
+        window._oys.push(["PS","operationUn",this.getCookie("un")]);
+        window._oys.push(["PS","operationUc",this.getCookie("uc")]);
+        window._oys.push(["PS","userAgent",window.navigator.userAgent]);
+        window._oys.push(["PS","operationPrevPage",window.document.referrer])
+
+    },
+    /** 为data 参数扩展上 页面 属性 **/
+    mergePageData:function(data){
+
+         if(data instanceof Array){
+            for(var m in data) {
+                for (var i = 0; i < window._oys.length; i++) {
+                    var ele = window._oys[i];
+                    if (ele.length && ele[0] == "PS") {
+                        data[m][ele[1]] = ele[2];
+                    }
+                }
+                if((typeof returnCitySN !="undefined") && returnCitySN && returnCitySN.cname) {
+                    data[m]["operationCity"] = returnCitySN.cname;
+                }
+            }
+        }else if(data instanceof Object){
+
+             for(var i=0;i<_oys.length;i++){
+                 var ele = _oys[i];
+                 if(ele.length && ele[0]=="PS"){
+                     data[ele[1]]=ele[2];
+                 }
+             }
+             if((typeof returnCitySN !="undefined") && returnCitySN && returnCitySN.cname) {
+                 data["operationCity"] = returnCitySN.cname;
+             }
+         }
+        return data;
+
+    }
+    ,
+    sendData:function (data) {
+        trackUtils.simpleAjax({
+            url:this.url,
+            type:"post",
+            data:data,
+            contentType:"application/json",
+            success:function(e){
+                console.log(e);
+            }
+
+        })
+    },
+
+
+};
+
+var trackUtils = {
+    /** object 转form 提交参数 **/
+    obj2formData:function(data){
+        if(typeof data == "object"){
+            var data_arr = [];
+            for(var k in data){
+                data_arr.push(k+"="+data[k]);
+            }
+           return data_arr.join("&");
+
+        }
+        return data;
+    },
+    parseData:function(data){
+
+        if(typeof data=='object'){
+
+        }else{
+            try {
+                return JSON.parse(data);
+            }catch(e) {
+                return data;
+            }
+        }
+
+        return data;
+
+
+    },
+    /** 发送ajax **/
+    simpleAjax:function (args) {
+        var req = new XMLHttpRequest();
+
+        var sendData = null;
+        var url = args.url || "";
+        if(args.type && args.type.toLowerCase() == "post"){
+            if(args.contentType && args.contentType.toLowerCase() == "application/json"){
+                sendData=JSON.stringify(args.data||{});
+            }else{
+                sendData=trackUtils.obj2formData(args.data||{});
+            }
+        }else{
+            sendData=trackUtils.obj2formData(args.data||{});
+            if('?'.indexOf(url)>-1){
+                url = url + "&" + sendData;
+            }else {
+                url = url + "?" + sendData;
+            }
+        }
+
+
+        var httpData = {
+            type:args.type || "GET",
+            url:url,
+            async:args.async || true,
+            data:sendData,
+            dataType:args.dataType || "text",
+            contentType:args.contentType || "application/x-www-form-urlencoded",
+            beforeSend:args.beforeSend || function(){},
+            success:args.success || function(){},
+            error:args.error || function(){}
+        };
+
+        req.open(httpData.type,httpData.url,httpData.async);
+        req.responseType = httpData.dataType;
+        httpData.type.toLowerCase() == "post"?req.send(httpData.data):req.send();
+
+        req.onreadystatechange = function (){
+            if (req.readyState==4&&req.status==200) {
+                httpData.success(req.response);
+            }else{
+                httpData.error(req.response);
+            }
+        }
+
+    }
+
+};
+
+var _oys_conf = _oys_conf || {};
+
+(function(){
+    var DCONF = {"eventField":"operationType", "eventAttr":"o-event","eventData":"o-data","url":"/search-ng/xeye/","pageLoadTrack":false,"fn":trackUtils.parseData};
+    Object.assign(DCONF,_oys_conf);
+    window.T = new OYEELTRACK(DCONF).init();
+    var __url__=DCONF.url,__eventData__=DCONF.eventData,__eventAttr__=DCONF.eventAttr,__pageLoadTrack__=DCONF.pageLoadTrack,__fn__=DCONF.fn,__eventField__=DCONF.eventField;
+    Object.defineProperties(_oys_conf,{
+        eventField:{configurable:true,set:function(v){__eventField__=v;window.T.reconfig(this);},get:function(){return __eventField__;}},
+        url:{configurable:true,set:function(v){__url__=v;window.T.reconfig(this);},get:function(){return __url__;}},
+        eventData:{configurable:true,set:function(v){__eventData__=v;window.T.reconfig(this);},get:function(){return __eventData__;}},
+        eventAttr:{configurable:true,set:function(v){__eventAttr__=v;window.T.reconfig(this);},get:function(){return __eventAttr__;}},
+        pageLoadTrack:{configurable:true,set:function(v){__pageLoadTrack__=v;window.T.reconfig(this);},get:function(){return __pageLoadTrack__;}},
+        fn:{configurable:true,set:function(v){__fn__=v;window.T.reconfig(this);},get:function(){return __fn__;}},
+    })
+
+})();
+
+;(
+
+    function ready(fn){
+
+        var ips = document.createElement("script");
+        ips.src="//pv.sohu.com/cityjson?ie=utf-8";
+        ips.type="text/javascript";
+        var s = document.getElementsByTagName('script')[0];
+        s.parentNode.insertBefore(ips, s);
+
+        if(document.addEventListener){		//标准浏览器
+            document.addEventListener('DOMContentLoaded',function(){
+                //注销时间，避免重复触发
+                document.removeEventListener('DOMContentLoaded',arguments.callee,false);
+                T.pageReady();
+            },false);
+
+            document.addEventListener('mousedown',function(e){
+                T.eventCallBack(e);
+
+            },false);
+        }else if(document.attachEvent){		//IE浏览器
+            document.attachEvent('onreadystatechange',function(){
+                if(document.readyState=='complete'){
+                    document.detachEvent('onreadystatechange',arguments.callee);
+                    T.pageReady();
+                }
+            });
+            document.attachEvent('mousedown',function(){
+                if(document.readyState=='complete'){
+                    T.eventCallBack(e,trackUtils.parseData);
+                }
+            });
+        }
+
+})();
+
+

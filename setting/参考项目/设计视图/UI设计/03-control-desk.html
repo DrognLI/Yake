@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Yake · 控制台</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #eef1f4;
+    color: #1a2027;
+    font-family: "Inter", "Noto Sans CJK SC", system-ui, sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-rows: 56px 1fr 28px; height: 100vh; }
+
+  /* 命令栏 */
+  .top {
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 18px; background: #ffffff; border-bottom: 1px solid #d8dde3;
+  }
+  .brand { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .brand span { color: #0a63c9; }
+  .crumb { font-family: ui-monospace, monospace; font-size: 11px; color: #66707a; }
+  .search {
+    margin-left: 10px; flex: 0 1 360px; display: flex; align-items: center; gap: 8px;
+    padding: 7px 11px; background: #f4f6f8; border: 1px solid #d8dde3; border-radius: 6px;
+    color: #8b949e; font-size: 12px;
+  }
+  .search kbd { font-family: ui-monospace, monospace; font-size: 10px; color: #66707a; border: 1px solid #d8dde3; border-radius: 4px; padding: 1px 5px; background: #fff; }
+  .sp { flex: 1; }
+  .chip {
+    display: flex; align-items: center; gap: 7px; padding: 5px 10px;
+    border: 1px solid #d8dde3; border-radius: 999px; font-size: 11.5px; color: #3d4852;
+    font-family: ui-monospace, monospace;
+  }
+  .chip i { width: 6px; height: 6px; border-radius: 50%; background: #2f9e6e; }
+
+  /* 主体 */
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) 392px; min-height: 0; }
+
+  /* 会话列 */
+  .chat { display: flex; flex-direction: column; min-height: 0; background: #eef1f4; }
+  .thread { flex: 1; overflow: hidden; padding: 22px 28px 0; }
+  .msg { max-width: 720px; margin: 0 auto 20px; }
+  .who { font-size: 10.5px; color: #8b949e; margin-bottom: 6px; letter-spacing: .04em; }
+  .who b { color: #0a63c9; font-weight: 600; }
+  .bubble {
+    background: #ffffff; border: 1px solid #dfe4e9; border-radius: 8px;
+    padding: 11px 14px; line-height: 1.7; box-shadow: 0 1px 2px rgba(20, 30, 40, .04);
+  }
+  .msg.user .bubble { background: #1f2933; color: #f1f4f7; border-color: #1f2933; }
+  .msg.user .who { text-align: right; }
+  .msg.user .bubble { display: inline-block; float: right; max-width: 86%; }
+  .msg.user { overflow: hidden; }
+  .cmdline {
+    margin-top: 8px; font-family: ui-monospace, monospace; font-size: 11.5px;
+    background: #f4f6f8; border: 1px solid #e1e6ea; border-radius: 5px; padding: 8px 10px;
+    color: #3d4852; white-space: pre; line-height: 1.7;
+  }
+  .tool {
+    margin-top: 9px; border: 1px solid #dfe4e9; border-radius: 7px; background: #ffffff;
+  }
+  .tool-head { display: flex; align-items: center; gap: 8px; padding: 8px 11px; font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .tool-head .st { color: #2f9e6e; }
+  .tool-head .t { margin-left: auto; color: #8b949e; font-size: 10.5px; }
+  .tool pre {
+    margin: 0; padding: 8px 11px; border-top: 1px solid #edf0f3; background: #fafbfc;
+    font-family: ui-monospace, monospace; font-size: 10.8px; line-height: 1.7; color: #4a5560;
+    white-space: pre-wrap;
+  }
+  .caret { display: inline-block; width: 7px; height: 14px; background: #0a63c9; vertical-align: -2px; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .composer { flex: none; padding: 10px 28px 14px; }
+  .box {
+    max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #cfd6dd;
+    border-radius: 9px; padding: 10px 12px;
+  }
+  .box .ph { color: #96a0aa; min-height: 38px; }
+  .box .row { display: flex; align-items: center; gap: 10px; color: #8b949e; font-size: 11px; }
+  .box .row .go { margin-left: auto; background: #0a63c9; color: #fff; border-radius: 5px; padding: 5px 14px; font-size: 12px; font-weight: 600; }
+
+  /* 右侧证据栏 */
+  .rail { display: flex; flex-direction: column; background: #ffffff; border-left: 1px solid #d8dde3; min-height: 0; }
+  .tabs { display: flex; gap: 2px; padding: 10px 12px 0; border-bottom: 1px solid #e6eaee; }
+  .tab { padding: 7px 12px 8px; font-size: 12px; color: #66707a; border-bottom: 2px solid transparent; }
+  .tab.on { color: #0a63c9; border-bottom-color: #0a63c9; font-weight: 600; }
+  .tab i { font-style: normal; font-family: ui-monospace, monospace; font-size: 9.5px; color: #8b949e; margin-left: 4px; }
+
+  .pane { flex: 1; min-height: 0; overflow: hidden; }
+  .tree { padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 1.95; color: #4a5560; border-bottom: 1px solid #e6eaee; }
+  .tree .d { color: #8b949e; }
+  .tree .f.on { background: #eaf2fc; color: #0a63c9; display: block; margin: 0 -12px; padding: 0 12px; }
+  .tree .m { color: #a3b1bd; }
+
+  .editor { font-family: ui-monospace, monospace; font-size: 10.5px; line-height: 1.75; color: #33404c; }
+  .ed-head { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid #e6eaee; color: #66707a; font-size: 11px; }
+  .ed-head .badge { margin-left: auto; font-size: 9.5px; letter-spacing: .08em; color: #0a63c9; }
+  .code { padding: 6px 0; overflow-x: auto; }
+  .code div { display: flex; white-space: pre; }
+  .code .ln { width: 34px; flex: none; text-align: right; padding-right: 10px; color: #b3bec8; user-select: none; }
+  .code .src { padding-right: 12px; }
+  .code .add { background: #e8f6ee; }
+  .code .del { background: #fdecec; }
+  .code .kw { color: #0a63c9; }
+  .code .str { color: #2f7d52; }
+  .code .cm { color: #97a4af; }
+
+  .flowtable { padding: 12px; font-size: 11.5px; }
+  .flowtable table { width: 100%; border-collapse: collapse; }
+  .flowtable th { text-align: left; font-weight: 500; color: #8b949e; font-size: 10.5px; padding: 5px 6px; border-bottom: 1px solid #e6eaee; }
+  .flowtable td { padding: 6px; border-bottom: 1px solid #f0f3f5; font-family: ui-monospace, monospace; font-size: 10.8px; color: #3d4852; }
+  .flowtable td.ok { color: #2f9e6e; }
+
+  /* 状态栏 */
+  .status {
+    display: flex; align-items: center; gap: 16px; padding: 0 16px;
+    background: #ffffff; border-top: 1px solid #d8dde3;
+    font-size: 10.5px; color: #8b949e; font-family: ui-monospace, monospace;
+  }
+  .status .sp { flex: 1; }
+  .status em { font-style: normal; color: #3d4852; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">Yake<span>.</span></div>
+    <div class="crumb">case 2026-1211 / 签名算法还原</div>
+    <div class="search">搜索会话、文件、证据 <span class="sp"></span><kbd>⌘K</kbd></div>
+    <div class="sp"></div>
+    <div class="chip"><i></i>muse-ember-1.1 · 1M</div>
+  </header>
+
+  <div class="body">
+    <section class="chat">
+      <div class="thread">
+        <div class="msg user">
+          <div class="who">你</div>
+          <div class="bubble">把 sign 算法还原成 Python，能直接复算 /v3/report 的请求体。</div>
+        </div>
+
+        <div class="msg">
+          <div class="who"><b>Yake</b></div>
+          <div class="bubble">
+            先确认签名输入。<span style="font-family:ui-monospace,monospace;font-size:11.5px">Native.collect()</span> 返回 12 个字段，签名只取其中 9 个，按 key 字典序拼接后 HMAC-SHA256。
+            <div class="cmdline">sign_input = "app=com.demo.app&imei=&oaid=...&ts=1796983221"
+sign = hmac_sha256(key, sign_input)   # key @ librisk.so 0x4F2C</div>
+            <div class="tool">
+              <div class="tool-head"><span>frida</span><span class="st">✓</span><span>hook collect()</span><span class="t">128 ms</span></div>
+              <pre>[+] librisk.so base 0x7b2c4000
+[+] collect() -> 12 fields
+[+] sign input keys: app, ts, oaid, imei, model, brand, sdk, net, risk_flag</pre>
+            </div>
+            <div class="tool">
+              <div class="tool-head"><span>write</span><span class="st">✓</span><span>scripts/sign_report.py</span><span class="t">12 ms</span></div>
+              <pre>created scripts/sign_report.py (1.8 KB)</pre>
+            </div>
+            <div style="margin-top:10px">复算脚本已写入 <span style="font-family:ui-monospace,monospace;font-size:11.5px">scripts/sign_report.py</span>，右侧是同一份 key 派生逻辑。<span class="caret"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="box">
+          <div class="ph">继续追问，或粘贴新的抓包…</div>
+          <div class="row"><span>Enter 发送</span><span>Shift+Enter 换行</span><span class="go">发送</span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="rail">
+      <div class="tabs">
+        <div class="tab on">文件 <i>3</i></div>
+        <div class="tab">流量 <i>14</i></div>
+        <div class="tab">差异 <i>2</i></div>
+      </div>
+
+      <div class="pane">
+        <div class="tree">
+          <div class="d">case-2026-1211/</div>
+          <div class="d">├─ samples/</div>
+          <div>│  └─ risk-sdk.apk <span class="m">18.4M</span></div>
+          <div class="d">├─ out/</div>
+          <div>│  ├─ lib/arm64-v8a/librisk.so <span class="m">2.1M</span></div>
+          <div>│  └─ smali/ <span class="m">214</span></div>
+          <div class="d">├─ scripts/</div>
+          <div class="f on">│  └─ sign_report.py <span class="m">1.8K</span></div>
+          <div>└─ notes.md <span class="m">4.2K</span></div>
+        </div>
+
+        <div class="editor">
+          <div class="ed-head"><span>scripts/sign_report.py</span><span class="badge">PYTHON</span></div>
+          <div class="code">
+            <div><span class="ln">1</span><span class="src"><span class="kw">import</span> hmac</span></div>
+            <div><span class="ln">2</span><span class="src"><span class="kw">from</span> hashlib <span class="kw">import</span> sha256</span></div>
+            <div><span class="ln">3</span><span class="src"></span></div>
+            <div><span class="ln">4</span><span class="src">KEY = bytes.fromhex(<span class="str">"9f2c41ab7d3e0c55"</span>)</span></div>
+            <div><span class="ln">5</span><span class="src"></span></div>
+            <div><span class="ln">6</span><span class="src"><span class="kw">def</span> sign(fields: dict) -&gt; str:</span></div>
+            <div><span class="ln">7</span><span class="src">    body = <span class="str">"&amp;"</span>.join(</span></div>
+            <div><span class="ln">8</span><span class="src">        f<span class="str">"{k}={fields[k]}"</span></span></div>
+            <div><span class="ln">9</span><span class="src">        <span class="kw">for</span> k <span class="kw">in</span> sorted(fields)</span></div>
+            <div><span class="ln">10</span><span class="src">    )</span></div>
+            <div class="add"><span class="ln">11</span><span class="src">    sig = hmac.new(KEY, body.encode(), sha256)</span></div>
+            <div class="add"><span class="ln">12</span><span class="src">    <span class="kw">return</span> sig.hexdigest()</span></div>
+            <div><span class="ln">13</span><span class="src"><span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:</span></div>
+            <div><span class="ln">14</span><span class="src">    print(sign({<span class="str">"app"</span>: <span class="str">"com.demo.app"</span>}))</span></div>
+          </div>
+        </div>
+
+        <div class="flowtable">
+          <div style="font-size:10.5px;letter-spacing:.12em;color:#8b949e;margin-bottom:6px">最近上报</div>
+          <table>
+            <tr><th>时间</th><th>接口</th><th>risk</th><th>状态</th></tr>
+            <tr><td>12:07:02</td><td>/v3/report</td><td>2</td><td class="ok">200</td></tr>
+            <tr><td>12:06:41</td><td>/v3/report</td><td>0</td><td class="ok">200</td></tr>
+            <tr><td>12:05:12</td><td>/v3/config</td><td>—</td><td class="ok">200</td></tr>
+          </table>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="status">
+    <span>openai-compatible · <em>chat</em></span>
+    <span>proxy <em>jp-tokyo</em> · 82ms · 纯净度 86</span>
+    <span class="sp"></span>
+    <span>tokens 8,214 → 412 · 共 8,626</span>
+  </footer>
+</div>
+</body>
+</html>

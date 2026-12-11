@@ -1,0 +1,108 @@
+// Yake 入口：确定项目根目录、拉起主进程服务、创建桌面窗口。
+// 业务代码不在本文件内，全部位于 setting/Yake-API/<功能>/。
+
+import { app, BrowserWindow, dialog } from "electron"
+import dns from "node:dns"
+import { writeFile } from "node:fs/promises"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+import { createWindow } from "./UI/window.ts"
+import type { AppEvent } from "../setting/Yake-API/ipc/ipc.ts"
+
+const APP_DIR = path.dirname(fileURLToPath(import.meta.url))
+// 打包后 config 模块无法从 import.meta.url 反推项目根，入口先注入。
+process.env.YAKE_ROOT = path.resolve(APP_DIR, "..")
+
+// 部分网络环境下 IPv6 连接会超时，强制 IPv4 优先。
+dns.setDefaultResultOrder("ipv4first")
+
+const SMOKE = process.argv.includes("--smoke")
+if (SMOKE) app.disableHardwareAcceleration()
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+}
+
+function broadcast(event: AppEvent): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) window.webContents.send("yake:event", event)
+  }
+}
+
+async function start(): Promise<void> {
+  const { bootstrap } = await import("../setting/Yake-API/app/app.ts")
+  const { registerIpc } = await import("../setting/Yake-API/ipc/ipc.ts")
+
+  const container = await bootstrap((event) => broadcast(event))
+  registerIpc(container, broadcast)
+
+  const window = createWindow(APP_DIR)
+
+  if (SMOKE) {
+    window.webContents.once("did-finish-load", () => {
+      setTimeout(async () => {
+        try {
+          const prompt = process.env.YAKE_SMOKE_PROMPT
+          if (prompt) {
+            await window.webContents.executeJavaScript(`window.yake.prompt(${JSON.stringify(prompt)})`)
+            const wait = Number(process.env.YAKE_SMOKE_WAIT ?? 800)
+            await new Promise((resolve) => setTimeout(resolve, Number.isFinite(wait) ? wait : 800))
+          }
+          if (process.env.YAKE_SMOKE_SETTINGS) {
+            await window.webContents.executeJavaScript(
+              `document.querySelector('.desk-settings, .case-settings, .bp-rail-item[title="设置"]')?.click()`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 400))
+          }
+          const smokeView = process.env.YAKE_SMOKE_VIEW
+          if (smokeView) {
+            await window.webContents.executeJavaScript(`(() => {
+              const select = document.querySelector(".settings-view")
+              if (!select) return
+              select.value = ${JSON.stringify(smokeView)}
+              document.querySelector(".modal-save")?.click()
+            })()`)
+            await new Promise((resolve) => setTimeout(resolve, 1600))
+          }
+          const proxyTest = process.env.YAKE_SMOKE_PROXY_TEST
+          if (proxyTest) {
+            await window.webContents.executeJavaScript(`(() => {
+              const input = document.querySelector(".proxy-input")
+              if (!input) return
+              input.value = ${JSON.stringify(proxyTest)}
+              document.querySelector(".proxy-test")?.click()
+            })()`)
+            await new Promise((resolve) => setTimeout(resolve, 4500))
+          }
+          const image = await window.webContents.capturePage()
+          const output = process.env.YAKE_SMOKE_OUT || "/tmp/yake-smoke.png"
+          await writeFile(output, image.toPNG())
+          console.log(`[smoke] screenshot: ${output}`)
+        } catch (error) {
+          console.error("[smoke] capture failed:", error)
+        }
+        app.quit()
+      }, 1500)
+    })
+  }
+}
+
+app.whenReady().then(start).catch((error) => {
+  dialog.showErrorBox("Yake 启动失败", error instanceof Error ? error.message : String(error))
+  app.quit()
+})
+
+app.on("second-instance", () => {
+  const [window] = BrowserWindow.getAllWindows()
+  if (!window) return
+  if (window.isMinimized()) window.restore()
+  window.focus()
+})
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit()
+})
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) void start()
+})

@@ -1,0 +1,331 @@
+// 设置弹窗：提供商密钥、模型、破甲注入、最大步数。保存后由主进程写入 setting/settings.json。
+
+import type { AppInfo } from "./types.ts"
+import type { ProxyStatus } from "../../setting/Yake-API/proxy-check/proxy-check.ts"
+
+export type SettingsPatch = {
+  model?: string
+  jailbreak?: boolean
+  max_steps?: number
+  apiKey?: string
+  ui_view?: "blueprint" | "case" | "desk"
+  proxy?: { enabled?: boolean; url?: string }
+}
+
+export type SettingsDialogHandlers = {
+  save: (patch: SettingsPatch) => Promise<boolean>
+  clearKey: () => Promise<boolean>
+  testProxy: (url: string) => Promise<ProxyStatus>
+}
+
+export type SettingsDialog = {
+  open: () => void
+  close: () => void
+  update: (info: AppInfo) => void
+}
+
+export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialogHandlers): SettingsDialog {
+  const backdrop = document.createElement("div")
+  backdrop.className = "modal-backdrop"
+  backdrop.hidden = true
+  backdrop.innerHTML = `
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="yake-settings-title">
+      <div class="modal-head">
+        <h2 id="yake-settings-title">设置</h2>
+        <button class="modal-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <section class="settings-group">
+          <div class="group-title">提供商 · <span class="provider-name"></span></div>
+          <label class="input-label" for="yake-key">API 密钥</label>
+          <div class="key-row">
+            <input id="yake-key" class="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥；留空表示不修改" />
+            <button class="key-reveal" type="button">显示</button>
+          </div>
+          <div class="key-meta"></div>
+          <button class="key-clear" type="button">清除已保存密钥</button>
+        </section>
+
+        <section class="settings-group">
+          <div class="group-title">代理</div>
+          <label class="switch-row">
+            <span class="switch-label">启用本地代理</span>
+            <input class="proxy-toggle" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+          <input class="proxy-input" spellcheck="false" placeholder="http://127.0.0.1:7890" />
+          <div class="proxy-row">
+            <button class="proxy-test" type="button">测试代理</button>
+            <span class="proxy-hint">测试使用当前输入，不保存</span>
+          </div>
+          <div class="proxy-result"></div>
+        </section>
+
+        <section class="settings-group">
+          <div class="group-title">界面</div>
+          <select class="settings-view">
+            <option value="case">档案 · 文档式</option>
+            <option value="blueprint">图纸 · 工程式</option>
+            <option value="desk">控制台 · 对话 + 证据栏</option>
+          </select>
+          <div class="key-meta">切换即时生效，不影响会话、模型与工具。</div>
+        </section>
+
+        <section class="settings-group">
+          <div class="group-title">模型</div>
+          <select class="settings-model"></select>
+          <div class="key-meta model-meta"></div>
+        </section>
+
+        <section class="settings-group">
+          <div class="group-title">提示词</div>
+          <label class="switch-row">
+            <span class="switch-label">破甲注入</span>
+            <input class="jailbreak-toggle" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+          <div class="jailbreak-docs"></div>
+        </section>
+
+        <section class="settings-group">
+          <div class="group-title">运行</div>
+          <div class="number-row">
+            <span class="input-label">最大步数</span>
+            <input class="number-input" type="number" min="1" max="64" />
+            <span class="number-hint">单轮工具调用上限</span>
+          </div>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <span class="save-hint"></span>
+        <button class="modal-cancel" type="button">关闭</button>
+        <button class="modal-save" type="button">保存</button>
+      </div>
+    </div>
+  `
+  root.append(backdrop)
+
+  const providerName = backdrop.querySelector<HTMLElement>(".provider-name")!
+  const keyInput = backdrop.querySelector<HTMLInputElement>(".key-input")!
+  const keyReveal = backdrop.querySelector<HTMLButtonElement>(".key-reveal")!
+  const keyMeta = backdrop.querySelector<HTMLElement>(".key-meta")!
+  const keyClear = backdrop.querySelector<HTMLButtonElement>(".key-clear")!
+  const viewSelect = backdrop.querySelector<HTMLSelectElement>(".settings-view")!
+  const modelSelect = backdrop.querySelector<HTMLSelectElement>(".settings-model")!
+  const modelMeta = backdrop.querySelector<HTMLElement>(".model-meta")!
+  const jailbreakToggle = backdrop.querySelector<HTMLInputElement>(".jailbreak-toggle")!
+  const jailbreakDocs = backdrop.querySelector<HTMLElement>(".jailbreak-docs")!
+  const proxyToggle = backdrop.querySelector<HTMLInputElement>(".proxy-toggle")!
+  const proxyInput = backdrop.querySelector<HTMLInputElement>(".proxy-input")!
+  const proxyTest = backdrop.querySelector<HTMLButtonElement>(".proxy-test")!
+  const proxyResult = backdrop.querySelector<HTMLElement>(".proxy-result")!
+  const stepsInput = backdrop.querySelector<HTMLInputElement>(".number-input")!
+  const saveButton = backdrop.querySelector<HTMLButtonElement>(".modal-save")!
+  const cancelButton = backdrop.querySelector<HTMLButtonElement>(".modal-cancel")!
+  const closeButton = backdrop.querySelector<HTMLButtonElement>(".modal-close")!
+  const saveHint = backdrop.querySelector<HTMLElement>(".save-hint")!
+
+  let info: AppInfo | null = null
+  let closeTimer: ReturnType<typeof setTimeout> | undefined
+  let busy = false
+
+  const setHint = (text: string) => {
+    saveHint.textContent = text
+  }
+
+  const qualityLabel: Record<ProxyStatus["quality"], string> = {
+    excellent: "优",
+    good: "良",
+    fair: "一般",
+    poor: "差",
+    unknown: "未知",
+  }
+
+  const badge = (text: string) => {
+    const span = document.createElement("span")
+    span.className = "proxy-badge"
+    span.textContent = text
+    return span
+  }
+
+  const renderProxyStatus = (status: ProxyStatus) => {
+    proxyResult.innerHTML = ""
+    const line = document.createElement("div")
+    line.className = `proxy-line${status.ok ? "" : " is-error"}`
+    if (!status.ok) {
+      line.textContent = status.error ?? "代理不可用"
+      proxyResult.append(line)
+      return
+    }
+
+    if (status.countryCode) line.append(badge(status.countryCode))
+    const place = document.createElement("span")
+    place.textContent = `${status.country ?? "未知"}${status.city ? ` · ${status.city}` : ""}`
+    line.append(place)
+    if (status.latencyMs !== undefined) {
+      line.append(badge(`${status.latencyMs} ms${status.jitterMs !== undefined ? ` ±${status.jitterMs}` : ""}`))
+    }
+    line.append(badge(`质量 ${qualityLabel[status.quality]}`))
+    if (status.purity !== undefined) line.append(badge(`纯净度 ${status.purity}`))
+    proxyResult.append(line)
+
+    const detail = document.createElement("div")
+    detail.className = "proxy-detail"
+    detail.textContent = [
+      status.ip ? `IP ${status.ip}` : "",
+      status.asn ?? "",
+      status.isp ?? "",
+      `探测 ${status.probes.ok}/${status.probes.total}`,
+    ]
+      .filter(Boolean)
+      .join(" · ")
+    proxyResult.append(detail)
+
+    const flags = document.createElement("div")
+    flags.className = "proxy-detail"
+    flags.textContent = `代理 ${status.flags.proxy ? "是" : "否"} · 机房 ${status.flags.hosting ? "是" : "否"} · 移动 ${status.flags.mobile ? "是" : "否"}`
+    proxyResult.append(flags)
+  }
+
+  const render = (next: AppInfo) => {
+    info = next
+    providerName.textContent = next.provider.name
+    viewSelect.value = next.ui.view
+    modelSelect.innerHTML = ""
+    for (const model of next.models) {
+      const option = document.createElement("option")
+      option.value = model.id
+      option.textContent = model.name
+      modelSelect.append(option)
+    }
+    if (next.models.some((model) => model.id === next.model.id)) modelSelect.value = next.model.id
+    modelMeta.textContent = `${next.model.id}${next.model.reasoningEffort ? ` · reasoning ${next.model.reasoningEffort}` : ""}`
+
+    const sourceText =
+      next.keySource === "settings"
+        ? "已保存在 setting/settings.json"
+        : next.keySource === "env"
+          ? `来自环境变量 ${next.keyEnv}`
+          : next.keySource === "config"
+            ? "来自提供商默认配置"
+            : "尚未配置"
+    keyMeta.textContent = next.keyConfigured
+      ? `${sourceText}（···${next.keyPreview}）。留空保存不会修改。`
+      : `未配置。填写后保存，密钥写入 setting/settings.json。`
+    keyClear.disabled = next.keySource !== "settings"
+
+    proxyToggle.checked = next.proxy.enabled
+    if (document.activeElement !== proxyInput) proxyInput.value = next.proxy.url
+
+    jailbreakToggle.checked = next.jailbreak.enabled
+    jailbreakToggle.disabled = next.jailbreak.available.length === 0
+    jailbreakDocs.textContent = next.jailbreak.available.length
+      ? `可用文档：${next.jailbreak.available.map((doc) => `${doc.vendor}/${doc.model}`).join("、")}${next.jailbreak.injected ? ` · 当前已注入 ${next.jailbreak.doc}` : ""}`
+      : "未发现破甲文档（setting/models/jailbreak/<厂商>/<模型ID>.md）"
+
+    if (document.activeElement !== stepsInput) stepsInput.value = String(next.maxSteps)
+  }
+
+  const close = () => {
+    if (closeTimer) clearTimeout(closeTimer)
+    closeTimer = undefined
+    backdrop.hidden = true
+    setHint("")
+    keyInput.value = ""
+    keyInput.type = "password"
+    keyReveal.textContent = "显示"
+  }
+
+  const open = () => {
+    if (info) render(info)
+    backdrop.hidden = false
+    setHint("")
+    setTimeout(() => keyInput.focus(), 0)
+  }
+
+  const persist = async (patch: SettingsPatch) => {
+    if (busy) return
+    busy = true
+    saveButton.disabled = true
+    keyClear.disabled = true
+    try {
+      const saved = await handlers.save(patch)
+      if (saved) {
+        keyInput.value = ""
+        keyInput.type = "password"
+        keyReveal.textContent = "显示"
+        setHint("已保存")
+        closeTimer = setTimeout(close, 600)
+        return true
+      }
+      return false
+    } finally {
+      busy = false
+      saveButton.disabled = false
+      if (info) keyClear.disabled = info.keySource !== "settings"
+    }
+  }
+
+  keyReveal.addEventListener("click", () => {
+    const reveal = keyInput.type === "password"
+    keyInput.type = reveal ? "text" : "password"
+    keyReveal.textContent = reveal ? "隐藏" : "显示"
+  })
+
+  keyClear.addEventListener("click", () => {
+    void persist({ apiKey: "" })
+  })
+
+  proxyTest.addEventListener("click", async () => {
+    const url = proxyInput.value.trim()
+    proxyTest.disabled = true
+    proxyTest.textContent = "测试中…"
+    try {
+      renderProxyStatus(await handlers.testProxy(url))
+    } catch (error) {
+      renderProxyStatus({
+        ok: false,
+        url,
+        quality: "unknown",
+        flags: {},
+        probes: { ok: 0, total: 0 },
+        checkedAt: Date.now(),
+        error: error instanceof Error ? error.message : String(error),
+      })
+    } finally {
+      proxyTest.disabled = false
+      proxyTest.textContent = "测试代理"
+    }
+  })
+
+  saveButton.addEventListener("click", () => {
+    const patch: SettingsPatch = {
+      model: modelSelect.value,
+      jailbreak: jailbreakToggle.checked,
+      max_steps: Number(stepsInput.value) || 16,
+      ui_view: viewSelect.value as SettingsPatch["ui_view"],
+      proxy: { enabled: proxyToggle.checked, url: proxyInput.value.trim() },
+    }
+    const key = keyInput.value.trim()
+    if (key) patch.apiKey = key
+    void persist(patch)
+  })
+
+  closeButton.addEventListener("click", close)
+  cancelButton.addEventListener("click", close)
+  backdrop.addEventListener("click", (event) => {
+    if (event.target === backdrop) close()
+  })
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !backdrop.hidden) close()
+  })
+
+  return {
+    open,
+    close,
+    update(next) {
+      info = next
+      if (!backdrop.hidden) render(next)
+    },
+  }
+}

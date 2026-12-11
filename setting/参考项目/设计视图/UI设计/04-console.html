@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Yake · 控制室</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #12100e;
+    color: #e6dccd;
+    font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    font-size: 12px;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-rows: 40px 1fr 42px; height: 100vh; }
+
+  /* 顶部状态 */
+  .top {
+    display: flex; align-items: center; gap: 18px; padding: 0 14px;
+    background: #171411; border-bottom: 1px solid #2a241d;
+  }
+  .logo { color: #d08a3e; letter-spacing: .22em; font-size: 11px; }
+  .led { display: flex; align-items: center; gap: 6px; color: #8a7f70; font-size: 10.5px; letter-spacing: .06em; }
+  .led i { width: 6px; height: 6px; border-radius: 50%; background: #8fbf88; box-shadow: 0 0 6px rgba(143,191,136,.5); }
+  .led.warn i { background: #d08a3e; box-shadow: 0 0 6px rgba(208,138,62,.5); }
+  .path { margin-left: 6px; color: #6f6558; font-size: 10.5px; }
+  .sp { flex: 1; }
+  .clock { color: #6f6558; font-size: 10.5px; letter-spacing: .08em; }
+
+  .body { display: grid; grid-template-columns: 216px minmax(0, 1fr) 336px; min-height: 0; }
+
+  /* 会话列 */
+  .sessions { border-right: 1px solid #2a241d; background: #15120f; display: flex; flex-direction: column; }
+  .sh { padding: 12px 12px 8px; font-size: 9.5px; letter-spacing: .16em; color: #6f6558; }
+  .s {
+    display: flex; align-items: baseline; gap: 8px; padding: 8px 12px;
+    color: #9d9284; border-left: 2px solid transparent;
+  }
+  .s b { font-weight: 400; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .s i { font-style: normal; color: #5e564b; font-size: 10px; }
+  .s.on { border-left-color: #d08a3e; background: #1d1915; color: #e6dccd; }
+  .sessions .sp { flex: 1; }
+  .new { margin: 10px 12px 12px; padding: 7px 9px; text-align: center; color: #8a7f70; border: 1px dashed #3a3229; font-size: 11px; }
+
+  /* 日志流 */
+  .log { display: flex; flex-direction: column; min-height: 0; background: #12100e; }
+  .stream { flex: 1; overflow: hidden; padding: 14px 18px 0; line-height: 1.75; }
+  .ln { display: flex; gap: 10px; margin-bottom: 2px; }
+  .ts { color: #4f483e; flex: none; width: 64px; }
+  .tag { flex: none; width: 46px; text-align: right; letter-spacing: .06em; }
+  .tag.u { color: #7fa8c9; }
+  .tag.a { color: #d08a3e; }
+  .tag.t { color: #8fbf88; }
+  .tag.e { color: #c97a6a; }
+  .msg { color: #cfc4b2; white-space: pre-wrap; }
+  .msg .dim { color: #7a7062; }
+  .msg .hl { color: #e8c07a; }
+  .block {
+    margin: 7px 0 10px 120px; border: 1px solid #2a241d; background: #171411;
+    padding: 9px 11px; color: #a89c8b; white-space: pre-wrap; line-height: 1.7;
+  }
+  .block b { color: #8fbf88; font-weight: 400; }
+  .block .k { color: #d08a3e; }
+  .caret { display: inline-block; width: 7px; height: 13px; background: #d08a3e; vertical-align: -2px; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* 输入 */
+  .input { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-top: 1px solid #2a241d; background: #15120f; }
+  .prompt { color: #d08a3e; }
+  .input .txt { flex: 1; color: #8a7f70; }
+  .input .hint { color: #5e564b; font-size: 10px; letter-spacing: .06em; }
+
+  /* 检查器 */
+  .inspector { border-left: 1px solid #2a241d; background: #15120f; display: flex; flex-direction: column; min-height: 0; }
+  .ih { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border-bottom: 1px solid #2a241d; font-size: 9.5px; letter-spacing: .16em; color: #6f6558; }
+  .ih .live { margin-left: auto; color: #8fbf88; letter-spacing: .06em; }
+  .ih .live::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #8fbf88; margin-right: 5px; }
+
+  .sec { padding: 11px 13px; border-bottom: 1px solid #221d17; }
+  .sec h3 { margin: 0 0 8px; font-size: 9.5px; letter-spacing: .14em; color: #6f6558; font-weight: 400; }
+  .kv { display: grid; grid-template-columns: 76px 1fr; gap: 5px 8px; font-size: 11px; }
+  .kv dt { color: #7a7062; }
+  .kv dd { margin: 0; color: #cfc4b2; word-break: break-all; }
+  .kv dd.hot { color: #e8c07a; }
+
+  .regs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; font-size: 10.5px; }
+  .regs div { display: flex; justify-content: space-between; color: #7a7062; }
+  .regs span { color: #cfc4b2; }
+
+  .stack { font-size: 10.5px; line-height: 1.9; color: #9d9284; }
+  .stack b { color: #d08a3e; font-weight: 400; }
+  .stack .f { padding-left: 12px; color: #6f6558; }
+
+  .hooks { display: flex; flex-direction: column; gap: 6px; font-size: 10.5px; }
+  .hook { display: flex; gap: 8px; align-items: baseline; color: #9d9284; }
+  .hook .on { color: #8fbf88; }
+  .hook .off { color: #5e564b; }
+  .hook b { font-weight: 400; color: #cfc4b2; }
+
+  /* 底栏 */
+  .status {
+    display: flex; align-items: center; gap: 18px; padding: 0 14px;
+    background: #171411; border-top: 1px solid #2a241d;
+    font-size: 10px; letter-spacing: .06em; color: #6f6558;
+  }
+  .status .sp { flex: 1; }
+  .status em { font-style: normal; color: #cfc4b2; }
+  .status .ok { color: #8fbf88; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo">YAKE</div>
+    <div class="led"><i></i>frida attached</div>
+    <div class="led warn"><i></i>hook 3</div>
+    <div class="path">com.demo.app · pid 18422 · arm64</div>
+    <div class="sp"></div>
+    <div class="clock">2026-12-11 12:07:04</div>
+  </header>
+
+  <div class="body">
+    <aside class="sessions">
+      <div class="sh">SESSIONS</div>
+      <div class="s on"><b>风控 SDK 行为分析</b><i>12</i></div>
+      <div class="s"><b>签名算法还原</b><i>7</i></div>
+      <div class="s"><b>设备指纹字段</b><i>9</i></div>
+      <div class="s"><b>基线抓包</b><i>3</i></div>
+      <div class="sp"></div>
+      <div class="new">+ 新会话</div>
+    </aside>
+
+    <main class="log">
+      <div class="stream">
+        <div class="ln"><span class="ts">12:06:31</span><span class="tag u">you</span><span class="msg">分析 librisk.so 的采集函数，先定位 JNI 入口。</span></div>
+
+        <div class="ln"><span class="ts">12:06:33</span><span class="tag a">yake</span><span class="msg">先看导出表，<span class="hl">JNI_OnLoad</span> 之后注册的 native 方法最可疑。</span></div>
+
+        <div class="ln"><span class="ts">12:06:34</span><span class="tag t">tool</span><span class="msg dim">shell · readelf -Ws librisk.so</span></div>
+        <div class="block"><b>Symbol table '.dynsym' contains 214 entries</b>
+  <span class="k">0x0004f2c0</span>  Java_com_risk_Native_collect
+  <span class="k">0x0004f8a4</span>  Java_com_risk_Native_sign
+  <span class="k">0x00050110</span>  JNI_OnLoad</div>
+
+        <div class="ln"><span class="ts">12:06:36</span><span class="tag t">tool</span><span class="msg dim">frida · hook collect()</span></div>
+        <div class="block">[+] base <span class="k">0x7b2c4000</span>  collect <span class="k">0x7b3112c0</span>
+[+] args: jstring "com.demo.app", jint 3
+[+] ret: 12 fields
+    oaid=<span class="k">""</span> imei=<span class="k">"86..."</span> model=<span class="k">"MI 13"</span>
+[!] risk_flag=<span class="k">2</span> <span style="color:#c97a6a">(hook detected)</span></div>
+
+        <div class="ln"><span class="ts">12:06:41</span><span class="tag a">yake</span><span class="msg">hook 被检测到了。先记录 <span class="hl">risk_flag=2</span> 的上报差异，再换 non-inline hook 重试。<span class="caret"></span></span></div>
+      </div>
+
+      <div class="input">
+        <span class="prompt">›</span>
+        <span class="txt">继续追问，或输入命令…</span>
+        <span class="hint">ENTER 发送 · SHIFT+ENTER 换行</span>
+      </div>
+    </main>
+
+    <aside class="inspector">
+      <div class="ih">INSPECTOR <span class="live">LIVE</span></div>
+
+      <div class="sec">
+        <h3>HOOK</h3>
+        <dl class="kv">
+          <dt>module</dt><dd>librisk.so</dd>
+          <dt>offset</dt><dd class="hot">0x4F2C0</dd>
+          <dt>method</dt><dd>collect</dd>
+          <dt>thread</dt><dd>main (1)</dd>
+        </dl>
+      </div>
+
+      <div class="sec">
+        <h3>REGISTERS</h3>
+        <div class="regs">
+          <div>x0 <span>0x7b3112c0</span></div>
+          <div>x1 <span>0x7ffd2a10</span></div>
+          <div>x2 <span>0x00000003</span></div>
+          <div>x3 <span>0x7b2c4000</span></div>
+          <div>sp <span>0x7ffd29f0</span></div>
+          <div>pc <span>0x7b3112c0</span></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h3>STACK</h3>
+        <div class="stack">
+          <div><b>Native.collect</b></div>
+          <div class="f">RiskAgent.collectAll</div>
+          <div class="f">RiskAgent.report</div>
+          <div class="f">ReportWorker.doWork</div>
+          <div class="f">ThreadPool.run</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h3>HOOKS</h3>
+        <div class="hooks">
+          <div class="hook"><span class="on">●</span><b>collect</b><span>128 ms</span></div>
+          <div class="hook"><span class="on">●</span><b>sign</b><span>41 ms</span></div>
+          <div class="hook"><span class="off">○</span><b>SSL_write</b><span>pending</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="status">
+    <span>model <em>muse-ember-1.1</em></span>
+    <span>proxy <em>jp-tokyo</em> 82ms</span>
+    <span class="ok">● attached</span>
+    <span class="sp"></span>
+    <span>tokens 8,214 / 1,048,576</span>
+  </footer>
+</div>
+</body>
+</html>

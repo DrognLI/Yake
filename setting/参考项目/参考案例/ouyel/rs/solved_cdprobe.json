@@ -1,0 +1,30 @@
+{
+  "seed": "T0k1m0u5AfREO=5l37CuBItV.W3DuCG4LxLRunQ3y3A.q.K9yGXHYvK9Kbiyz3tx82uBMPigmgdU5KszTL8egSR.Rt5NnOWai_pza",
+  "provisional": "T0k1m0u5AfREP=WNMPcI4AShwbxmmVaWGl.5u3qL7TF2GrKtSkZg0aOAIEtNYxyqqx3a_XskbBU6AnuOJE8xbNk_He6fX5HDQmQifihm_1OZ4cRz3Z6AmXy389hKIMDpjCkLCm_sJIkhh_1pzckEbHTPBuw5NZHR_pfnuXyfcFJ7b4k8e2AQvhHa8K.0jsc1eGTHF_aRnbOMRHMorAuuNIZXWhBPsg2HUFrqxpI4xAqguqdBsm7FXy2O7",
+  "final": "T0k1m0u5AfREP=v2kEhQAQJvbdRJ6xIaD8ccjRTr8x7NRTMAsqD9HfBlUcmzj7OgnghqQmPwsBsiTItdj4W9I_G5jBmeB.2O5gIP3Hdp35VVosOtHs37MPQxdcnLSWyt7jXHOAu.QwKqHCkyhV_ONooGEn9DeBG9hSpBMFITs6HEjX6XtEfm1k.MT3i7LiQhQiv4kMsEQr2Fq52FXZpAf7Eo_wSC1h4DAmgoO6KYbDvBobePwusoffk5Q",
+  "enable": "enable_T0k1m0u5AfRE=true",
+  "writes": [
+    "enable_T0k1m0u5AfRE=true; Secure",
+    "T0k1m0u5AfREP=WNMPcI4AShwbxmmVaWGl.5u3qL7TF2GrKtSkZg0aOAIEtNYxyqqx3a_XskbBU6AnuOJE8xbNk_He6fX5HDQmQifihm_1OZ4cRz3Z6AmXy389hKIMDpjCkLCm_sJIkhh_1pzckEbHTPBuw5NZHR_pfnuXyfcFJ7b4k8e2AQvhHa8K.0jsc1eGTHF_aRnbOMRHMorAuuNIZXWhBPsg2HUFrqxpI4xAqguqdBsm7FXy2O7; path=/; expires=Mon, 14 Dec 2026 11:19:42 GMT; Secure",
+    "enable_T0k1m0u5AfRE=true; expires=Mon, 07 Dec 2026 11:18:04 GMT; Secure",
+    "T0k1m0u5AfREP=v2kEhQAQJvbdRJ6xIaD8ccjRTr8x7NRTMAsqD9HfBlUcmzj7OgnghqQmPwsBsiTItdj4W9I_G5jBmeB.2O5gIP3Hdp35VVosOtHs37MPQxdcnLSWyt7jXHOAu.QwKqHCkyhV_ONooGEn9DeBG9hSpBMFITs6HEjX6XtEfm1k.MT3i7LiQhQiv4kMsEQr2Fq52FXZpAf7Eo_wSC1h4DAmgoO6KYbDvBobePwusoffk5Q; path=/; expires=Mon, 14 Dec 2026 11:19:44 GMT; Secure"
+  ],
+  "cookie": "T0k1m0u5AfREP=v2kEhQAQJvbdRJ6xIaD8ccjRTr8x7NRTMAsqD9HfBlUcmzj7OgnghqQmPwsBsiTItdj4W9I_G5jBmeB.2O5gIP3Hdp35VVosOtHs37MPQxdcnLSWyt7jXHOAu.QwKqHCkyhV_ONooGEn9DeBG9hSpBMFITs6HEjX6XtEfm1k.MT3i7LiQhQiv4kMsEQr2Fq52FXZpAf7Eo_wSC1h4DAmgoO6KYbDvBobePwusoffk5Q",
+  "url": "https://www.ouyeel.com/steel/search?shopCode=SCDPT37420601&pageIndex=2&pageSize=50",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0",
+  "ws": [],
+  "requests": [
+    {
+      "api": "XMLHttpRequest",
+      "method": "GET",
+      "url": "https://seed.local/ouyeel",
+      "outcome": "replayed"
+    },
+    {
+      "api": "script",
+      "method": "GET",
+      "url": "https://www.ouyeel.com/vdGfdDb5PQO5/JlwbhPfc3stb.6771a74.js",
+      "outcome": "replayed"
+    }
+  ]
+}

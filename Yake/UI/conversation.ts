@@ -1,0 +1,327 @@
+// 会话渲染引擎：消息流、思考过程、工具卡片、输入区。
+// 三套视图共用这套 DOM 与事件处理，只由各自的 CSS 改变外观。
+
+import type { UiMessage } from "../../setting/Yake-API/session/session.ts"
+import type { AppEvent } from "./types.ts"
+
+export type ConversationOptions = {
+  placeholder: string
+  hint: string
+  emptyTitle: string
+  emptyText: string
+  onSend: (text: string) => void
+  onStop: () => void
+}
+
+export type Conversation = {
+  thread: HTMLElement
+  composer: HTMLElement
+  apply: (event: AppEvent) => boolean
+  setRunning: (running: boolean) => void
+  reset: () => void
+  focus: () => void
+}
+
+type ToolNode = {
+  root: HTMLElement
+  dot: HTMLElement
+  status: HTMLElement
+  time: HTMLElement
+  output: HTMLElement
+  outputDetails: HTMLDetailsElement
+}
+
+type MessageNode = {
+  root: HTMLElement
+  content: HTMLElement
+  reasoning?: HTMLDetailsElement
+  reasoningText?: HTMLElement
+  tools?: HTMLElement
+  toolNodes: Map<string, ToolNode>
+}
+
+const EMPTY = (title: string, text: string) => `
+  <div class="empty">
+    <div class="empty-mark">Y</div>
+    <h1>${title}</h1>
+    <p>${text}</p>
+    <div class="empty-hints">
+      <span>分析 APK 里的风控 SDK 与设备指纹</span>
+      <span>整理抓包，定位签名与加密参数</span>
+      <span>对比两个版本的检测逻辑差异</span>
+    </div>
+  </div>
+`
+
+function nearBottom(element: HTMLElement): boolean {
+  return element.scrollHeight - element.scrollTop - element.clientHeight < 120
+}
+
+export function createConversation(options: ConversationOptions): Conversation {
+  const thread = document.createElement("div")
+  thread.className = "thread"
+  thread.innerHTML = EMPTY(options.emptyTitle, options.emptyText)
+
+  const composer = document.createElement("div")
+  composer.className = "composer"
+  composer.innerHTML = `
+    <div class="composer-inner">
+      <textarea class="composer-input" rows="2" placeholder="${options.placeholder}"></textarea>
+      <div class="composer-actions">
+        <span class="composer-hint">${options.hint}</span>
+        <button class="composer-send" type="button">发送</button>
+        <button class="composer-stop" type="button" hidden>停止</button>
+      </div>
+    </div>
+  `
+
+  const input = composer.querySelector<HTMLTextAreaElement>(".composer-input")!
+  const sendButton = composer.querySelector<HTMLButtonElement>(".composer-send")!
+  const stopButton = composer.querySelector<HTMLButtonElement>(".composer-stop")!
+
+  const nodes = new Map<string, MessageNode>()
+  let lastAssistant: MessageNode | null = null
+  let running = false
+
+  const clearEmpty = () => {
+    thread.querySelector(".empty")?.remove()
+  }
+
+  const scrollIfNeeded = (stick: boolean) => {
+    if (stick) thread.scrollTop = thread.scrollHeight
+  }
+
+  const createMessage = (message: UiMessage): MessageNode => {
+    const root = document.createElement("article")
+    root.className = `msg ${message.role}`
+    root.dataset.messageId = message.id
+
+    const role = document.createElement("div")
+    role.className = "msg-role"
+    role.textContent = message.role === "user" ? "你" : "Yake"
+    root.append(role)
+
+    if (message.role === "user") {
+      const body = document.createElement("div")
+      body.className = "msg-body"
+      root.append(body)
+      thread.append(root)
+      return { root, content: body, toolNodes: new Map() }
+    }
+
+    const reasoning = document.createElement("details")
+    reasoning.className = "reasoning"
+    reasoning.hidden = true
+    const summary = document.createElement("summary")
+    summary.textContent = "思考过程"
+    const reasoningText = document.createElement("pre")
+    reasoning.append(summary, reasoningText)
+
+    const content = document.createElement("div")
+    content.className = "msg-content"
+
+    const tools = document.createElement("div")
+    tools.className = "tools"
+
+    root.append(reasoning, content, tools)
+    thread.append(root)
+    return { root, content, reasoning, reasoningText, tools, toolNodes: new Map() }
+  }
+
+  const createTool = (node: MessageNode, callId: string, name: string, input: string): ToolNode => {
+    const root = document.createElement("div")
+    root.className = "tool"
+
+    const head = document.createElement("div")
+    head.className = "tool-head"
+    const dot = document.createElement("span")
+    dot.className = "tool-dot running"
+    const label = document.createElement("span")
+    label.className = "tool-name"
+    label.textContent = name
+    const status = document.createElement("span")
+    status.className = "tool-status"
+    status.textContent = "运行中"
+    const time = document.createElement("span")
+    time.className = "tool-time"
+    head.append(dot, label, status, time)
+
+    const argsDetails = document.createElement("details")
+    const argsSummary = document.createElement("summary")
+    argsSummary.textContent = "参数"
+    const args = document.createElement("pre")
+    args.className = "tool-args"
+    args.textContent = input || "{}"
+    argsDetails.append(argsSummary, args)
+
+    const outputDetails = document.createElement("details")
+    const outputSummary = document.createElement("summary")
+    outputSummary.textContent = "输出"
+    const output = document.createElement("pre")
+    output.className = "tool-output"
+    outputDetails.append(outputSummary, output)
+
+    root.append(head, argsDetails, outputDetails)
+    node.tools?.append(root)
+
+    const toolNode: ToolNode = { root, dot, status, time, output, outputDetails }
+    node.toolNodes.set(callId, toolNode)
+    return toolNode
+  }
+
+  const autoGrow = () => {
+    input.style.height = "auto"
+    input.style.height = `${Math.min(input.scrollHeight, 200)}px`
+  }
+
+  const refreshButtons = () => {
+    sendButton.disabled = running || !input.value.trim()
+  }
+
+  const submit = () => {
+    const text = input.value.trim()
+    if (!text || running) return
+    input.value = ""
+    autoGrow()
+    refreshButtons()
+    options.onSend(text)
+  }
+
+  input.addEventListener("input", () => {
+    autoGrow()
+    refreshButtons()
+  })
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return
+    event.preventDefault()
+    submit()
+  })
+
+  sendButton.addEventListener("click", submit)
+  stopButton.addEventListener("click", () => options.onStop())
+  autoGrow()
+  refreshButtons()
+
+  const upsert = (message: UiMessage) => {
+    clearEmpty()
+    const existing = nodes.get(message.id)
+    if (existing) {
+      if (message.content) existing.content.textContent = message.content
+      return
+    }
+    const node = createMessage(message)
+    nodes.set(message.id, node)
+    if (message.role === "assistant") lastAssistant = node
+
+    // 回放快照时补齐正文、思考与工具结果。
+    if (message.content) node.content.textContent = message.content
+    if (message.reasoning && node.reasoning && node.reasoningText) {
+      node.reasoning.hidden = false
+      node.reasoningText.textContent = message.reasoning
+    }
+    for (const tool of message.tools) {
+      const toolNode = createTool(node, tool.callId, tool.name, tool.input)
+      toolNode.dot.className = `tool-dot ${tool.status}`
+      toolNode.status.textContent = tool.status === "running" ? "运行中" : tool.status === "ok" ? "完成" : "失败"
+      toolNode.status.classList.toggle("is-error", tool.status === "error")
+      toolNode.time.textContent = tool.durationMs !== undefined ? `${tool.durationMs} ms` : ""
+      if (tool.output !== undefined) toolNode.output.textContent = tool.output
+      if (tool.status === "error") toolNode.outputDetails.open = true
+    }
+
+    thread.scrollTop = thread.scrollHeight
+  }
+
+  return {
+    thread,
+    composer,
+
+    apply(event) {
+      switch (event.type) {
+        case "message":
+          upsert(event.message)
+          return true
+        case "text-delta": {
+          const node = nodes.get(event.messageId)
+          if (node) {
+            const stick = nearBottom(thread)
+            node.content.append(document.createTextNode(event.text))
+            scrollIfNeeded(stick)
+          }
+          return true
+        }
+        case "reasoning-delta": {
+          const node = nodes.get(event.messageId)
+          if (node?.reasoning && node.reasoningText) {
+            node.reasoning.hidden = false
+            const stick = nearBottom(thread)
+            node.reasoningText.append(document.createTextNode(event.text))
+            scrollIfNeeded(stick)
+          }
+          return true
+        }
+        case "tool-start": {
+          const node = nodes.get(event.messageId)
+          if (node) {
+            const stick = nearBottom(thread)
+            createTool(node, event.callId, event.name, event.input)
+            scrollIfNeeded(stick)
+          }
+          return true
+        }
+        case "tool-end": {
+          const node = nodes.get(event.messageId)
+          const tool = node?.toolNodes.get(event.callId)
+          if (tool) {
+            const stick = nearBottom(thread)
+            tool.dot.className = `tool-dot ${event.status}`
+            tool.status.textContent = event.status === "ok" ? "完成" : "失败"
+            tool.status.classList.toggle("is-error", event.status === "error")
+            tool.time.textContent = `${event.durationMs} ms`
+            tool.output.textContent = event.output
+            if (event.status === "error") tool.outputDetails.open = true
+            scrollIfNeeded(stick)
+          }
+          return true
+        }
+        case "error": {
+          const notice = document.createElement("div")
+          notice.className = "notice error"
+          notice.textContent = event.message
+          thread.append(notice)
+          thread.scrollTop = thread.scrollHeight
+          return true
+        }
+        case "reset": {
+          nodes.clear()
+          lastAssistant = null
+          thread.innerHTML = EMPTY(options.emptyTitle, options.emptyText)
+          return true
+        }
+        default:
+          return false
+      }
+    },
+
+    setRunning(next) {
+      running = next
+      stopButton.hidden = !next
+      sendButton.hidden = next
+      refreshButtons()
+      for (const node of nodes.values()) node.root.classList.remove("is-streaming")
+      if (next && lastAssistant) lastAssistant.root.classList.add("is-streaming")
+      if (!next) input.focus()
+    },
+
+    reset() {
+      nodes.clear()
+      lastAssistant = null
+      thread.innerHTML = EMPTY(options.emptyTitle, options.emptyText)
+    },
+
+    focus() {
+      input.focus()
+    },
+  }
+}

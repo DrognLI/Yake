@@ -1,0 +1,169 @@
+{
+  "ok": true,
+  "entry": "https://www.ouyeel.com/steel/search?shopCode=SCDPT37420601&pageIndex=2&pageSize=50",
+  "finalUrl": "https://www.ouyeel.com/steel/search?shopCode=SCDPT37420601&pageIndex=0&pageSize=50",
+  "title": "搜全站-欧冶",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+  "target": {
+    "kind": "data",
+    "text": "queryCommodityResult"
+  },
+  "counts": {
+    "requests": 77,
+    "api": 31,
+    "media": 0,
+    "withBody": 57
+  },
+  "hints": {
+    "ssr": {
+      "__INITIAL_STATE__": false,
+      "__NEXT_DATA__": false,
+      "__NUXT__": false,
+      "__APOLLO_STATE__": false,
+      "window.__": false,
+      "targetInDocument": false
+    },
+    "hasRawDocument": true,
+    "websockets": 1,
+    "workers": 0
+  },
+  "findings": [
+    {
+      "type": "unknown",
+      "confidence": "low",
+      "reason": "浏览器层没有拿到明确来源；可能需要交互、登录，或属于原生桥/扩展",
+      "urls": [],
+      "evidence": [],
+      "trigger": "unknown"
+    }
+  ],
+  "candidates": [],
+  "media": [],
+  "probes": {
+    "dom": {
+      "videos": [],
+      "metas": []
+    },
+    "inline": {
+      "sources": [],
+      "mediaUrls": []
+    },
+    "storage": {
+      "matches": [],
+      "cacheKeys": [],
+      "indexedDBs": [
+        "EkcP"
+      ],
+      "localStorageKeys": [
+        "SHOW_FLOAT_MENUS",
+        "FLOAT_BUTTON_MENUS_POSITION_NEW",
+        "_$rc",
+        "$_YWTU",
+        "__#classType",
+        "ADD_CART",
+        "$_YVTX",
+        "package"
+      ],
+      "sessionStorageKeys": [
+        "CLICK_REGIN_MENU",
+        "CLICK_NAV_LIST_MENUN",
+        "$_YWTU",
+        "$_YVTX",
+        "hp-version"
+      ]
+    },
+    "static": {
+      "hits": [
+        {
+          "id": "r13",
+          "url": "https://cdn-ng.ouyeel.com/statics/home-x/assets/querySearch-59-ZuuC3.js",
+          "mediaUrls": [],
+          "mediaCount": 0,
+          "sourceMap": null,
+          "targetHit": true,
+          "excerpt": ".QuerySearch:case V.TGSearch:c=\"/search-ng/commoditySearch/queryCommodityFilter?p=&pd=\",s=p?\"/search-ng/commoditySearch/queryCommodityResult\":\"/search-ng/complexSearch/queryCombinationResult\";break;case V.QueryOmall:c=\"/search-ng/commoditySearch/queryPackCommodityFilter?p=&pd=xhzy\",s=p?\"/search-ng/commoditySearch/queryPackCommodityResult\":\"/search-ng/complex"
+        }
+      ]
+    },
+    "noJs": {
+      "attempted": false,
+      "mediaUrls": []
+    },
+    "offline": {
+      "attempted": false,
+      "mediaUrls": []
+    },
+    "perf": [],
+    "hooks": {
+      "net": [],
+      "media": []
+    },
+    "websockets": [
+      {
+        "url": "wss://www.ouyeel.com/steel/itsgonnafail",
+        "frames": []
+      }
+    ],
+    "workers": []
+  },
+  "cookies": [
+    {
+      "name": "T0k1m0u5AfREO",
+      "value": "5dc.7VeQ6N15Qp2TZIGesflQo5Wng0K8EIRt.6n.ysnuwnGXKJTLHV0da4F5WcD7kYFJjYedgKmzDULQ.vcnD5A",
+      "domain": "www.ouyeel.com",
+      "path": "/",
+      "expires": 1831123362.946,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "enable_T0k1m0u5AfRE",
+      "value": "true",
+      "domain": "www.ouyeel.com",
+      "path": "/steel",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "SHGTSESSIONID",
+      "value": "3d458277-1f46-4d68-9f64-6104b01f0aa2",
+      "domain": ".ouyeel.com",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "None"
+    },
+    {
+      "name": "T0k1m0u5AfREP",
+      "value": "TIpKBfV1u0IFHKQOFxDfHYeU38lmQ5L7pD6p6mAps9JKyM0hwK1JM769OMQO9VIz6ygUDJqLmeDFC_a9eXsjaN_4q3AgAV4YPbbUqx2MP5fLiCsvhQRJfiWpdUJn0IeWdhNG9bVcGoL4DqmD0kEAr6KfmLkn2dSlhpV8aTj0hfu.bYhOyP5Od7G3lFLbfz4l2PEfCy91EdWRCTQ3.QIT2GMiF.3LPox9NUhF_MutI6pDCBatZ1UeLU8HbQiQH1eDbXGC_dn4CHhFyIhRoW5m_ZkFmzEfImPxtRnn4g.ZszuSZYCWLMaMK9QniQS61zOrPbvZTzdPBrORV2TbNfpfQCaTgKz604yigwQ2me1ZWoa",
+      "domain": "www.ouyeel.com",
+      "path": "/",
+      "expires": 1797168181,
+      "httpOnly": false,
+      "secure": true,
+      "sameSite": "None"
+    },
+    {
+      "name": "staticVersion",
+      "value": "1796297855379",
+      "domain": "www.ouyeel.com",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "None"
+    }
+  ],
+  "artifacts": {
+    "dir": "/home/kali/桌面/Agent开发/训练与测试案例/瑞数/ouyel/recon/20261206-132240",
+    "result": "/home/kali/桌面/Agent开发/训练与测试案例/瑞数/ouyel/recon/20261206-132240/result.json",
+    "traffic": "/home/kali/桌面/Agent开发/训练与测试案例/瑞数/ouyel/recon/20261206-132240/traffic.jsonl",
+    "bodies": "/home/kali/桌面/Agent开发/训练与测试案例/瑞数/ouyel/recon/20261206-132240/bodies",
+    "markdown": "/home/kali/桌面/Agent开发/训练与测试案例/瑞数/ouyel/recon/20261206-132240/recon.md"
+  },
+  "notes": []
+}

@@ -1,0 +1,12 @@
+node_modules/
+Yake/main.bundle.mjs
+Yake/UI/app.bundle.js
+Yake/UI/bridge.bundle.cjs
+*.log
+.DS_Store
+
+# 本地设置含密钥，不入库；首次运行会按默认值创建
+setting/settings.json
+
+# 上游参考代码体积大，不上传；设计视图与 skill 保留
+setting/参考项目/参考的agent/

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Yake · 图纸模式</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #0a2238;
+    color: #d9e8f7;
+    font-family: "Inter", "Noto Sans CJK SC", system-ui, sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  .app { display: grid; grid-template-rows: 54px 1fr 30px; height: 100vh; }
+
+  /* 顶栏 */
+  .top {
+    display: flex; align-items: center; gap: 18px;
+    padding: 0 18px;
+    background: #0c2740;
+    border-bottom: 1px solid rgba(150, 205, 255, .22);
+  }
+  .brand { font-family: ui-monospace, "DejaVu Sans Mono", monospace; letter-spacing: .18em; font-size: 12px; color: #8fd3ff; }
+  .brand b { color: #eaf6ff; font-weight: 600; }
+  .file {
+    font-family: ui-monospace, monospace; font-size: 12px; color: #a9c6de;
+    padding: 4px 10px; border: 1px solid rgba(150, 205, 255, .22);
+  }
+  .meta { margin-left: auto; font-family: ui-monospace, monospace; font-size: 11px; color: #7fa3bf; letter-spacing: .04em; }
+  .meta em { color: #ffd479; font-style: normal; }
+
+  /* 主体三栏 */
+  .body { display: grid; grid-template-columns: 54px 1fr 300px; min-height: 0; }
+
+  .rail {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 0;
+    border-right: 1px solid rgba(150, 205, 255, .18);
+    background: #0b2439;
+  }
+  .rail i {
+    width: 30px; height: 30px; display: grid; place-items: center;
+    font-family: ui-monospace, monospace; font-size: 11px; font-style: normal;
+    color: #7fa3bf; border: 1px solid rgba(150, 205, 255, .18); cursor: default;
+  }
+  .rail i.on { color: #0a2238; background: #8fd3ff; border-color: #8fd3ff; }
+
+  /* 画布 */
+  .canvas {
+    position: relative; min-width: 0; overflow: hidden;
+    background-image:
+      linear-gradient(rgba(140, 200, 255, .07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140, 200, 255, .07) 1px, transparent 1px),
+      linear-gradient(rgba(140, 200, 255, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140, 200, 255, .035) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+  }
+  .canvas-head { padding: 22px 26px 0; display: flex; align-items: baseline; gap: 14px; }
+  h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .02em; color: #f0f8ff; }
+  .sheet-no { font-family: ui-monospace, monospace; font-size: 11px; color: #6f93af; letter-spacing: .12em; }
+  .rule { height: 1px; background: linear-gradient(90deg, rgba(143,211,255,.5), rgba(143,211,255,.05)); margin: 12px 26px 0; }
+
+  .flow { position: relative; padding: 26px; display: flex; flex-direction: column; gap: 0; }
+  .row { display: flex; align-items: stretch; gap: 0; }
+  .node {
+    position: relative; width: 158px; padding: 11px 12px 10px;
+    border: 1px solid rgba(150, 205, 255, .38);
+    background: rgba(10, 34, 56, .82);
+    font-family: ui-monospace, monospace;
+  }
+  .node .k { font-size: 10px; letter-spacing: .14em; color: #7fa3bf; }
+  .node .v { margin-top: 5px; font-size: 12px; color: #eaf6ff; line-height: 1.45; }
+  .node .d { margin-top: 6px; font-size: 10.5px; color: #8fb4cf; }
+  .node.hot { border-color: #ffd479; }
+  .node.hot .v { color: #ffd479; }
+  .node.hot::after {
+    content: "重点"; position: absolute; top: -9px; right: -1px;
+    font-size: 9px; letter-spacing: .1em; color: #0a2238; background: #ffd479; padding: 1px 6px;
+  }
+  .link { width: 34px; display: grid; place-items: center; color: #5f88a6; font-family: ui-monospace, monospace; font-size: 14px; }
+  .branch { margin-top: 18px; padding-left: 192px; display: flex; gap: 34px; position: relative; }
+  .branch::before {
+    content: ""; position: absolute; left: 192px; top: -18px; width: 1px; height: 18px; background: rgba(150, 205, 255, .38);
+  }
+  .vlabel { font-family: ui-monospace, monospace; font-size: 10px; color: #6f93af; letter-spacing: .1em; margin-bottom: 4px; }
+
+  .log {
+    margin: 26px 26px 0; border-top: 1px solid rgba(150, 205, 255, .22);
+    font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 1.85;
+    color: #9dbdd6;
+  }
+  .log div { display: flex; gap: 14px; }
+  .log b { color: #5f88a6; font-weight: 400; }
+  .log .ok { color: #8fe0b0; }
+  .log .warn { color: #ffd479; }
+
+  /* 检查器 */
+  .inspector {
+    border-left: 1px solid rgba(150, 205, 255, .18);
+    background: #0b2439;
+    padding: 16px 16px;
+    overflow: hidden;
+  }
+  .inspector h2 {
+    margin: 0 0 8px; font-family: ui-monospace, monospace; font-size: 10px;
+    letter-spacing: .18em; color: #6f93af; font-weight: 400;
+  }
+  .inspector h2 + * { margin-bottom: 20px; }
+  dl { margin: 0; display: grid; grid-template-columns: 88px 1fr; gap: 7px 10px; font-size: 12px; }
+  dt { color: #7fa3bf; }
+  dd { margin: 0; color: #dcecf9; font-family: ui-monospace, monospace; font-size: 11.5px; word-break: break-all; }
+  .ev { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .ev li {
+    padding: 7px 9px; border-left: 2px solid rgba(150, 205, 255, .4);
+    background: rgba(143, 211, 255, .05); font-size: 11.5px; line-height: 1.5; color: #c3daec;
+  }
+  .ev li b { display: block; font-family: ui-monospace, monospace; font-size: 10px; color: #7fa3bf; letter-spacing: .1em; margin-bottom: 2px; font-weight: 400; }
+  .ev li.hot { border-left-color: #ffd479; }
+
+  /* 状态栏 */
+  .status {
+    display: flex; align-items: center; gap: 18px; padding: 0 16px;
+    background: #0c2740; border-top: 1px solid rgba(150, 205, 255, .22);
+    font-family: ui-monospace, monospace; font-size: 10.5px; color: #7fa3bf; letter-spacing: .05em;
+  }
+  .status .sp { flex: 1; }
+  .dot { width: 6px; height: 6px; background: #8fe0b0; display: inline-block; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>YAKE</b> / 图纸</div>
+    <div class="file">samples/risk-sdk.apk</div>
+    <div class="meta">Muse Ember 1.1 · 代理 <em>JP 82ms</em> · 纯净度 86</div>
+  </header>
+
+  <div class="body">
+    <nav class="rail">
+      <i class="on">会</i><i>样</i><i>流</i><i>证</i><i>记</i>
+    </nav>
+
+    <main class="canvas">
+      <div class="canvas-head">
+        <h1>风控 SDK 调用链</h1>
+        <span class="sheet-no">SHEET 03 / 07 · rev 4</span>
+      </div>
+      <div class="rule"></div>
+
+      <div class="flow">
+        <div class="row">
+          <div class="node"><div class="k">INPUT</div><div class="v">risk-sdk.apk</div><div class="d">arm64 · 18.4 MB</div></div>
+          <div class="link">→</div>
+          <div class="node"><div class="k">UNPACK</div><div class="v">classes.dex ×3</div><div class="d">apktool 2.9</div></div>
+          <div class="link">→</div>
+          <div class="node hot"><div class="k">NATIVE</div><div class="v">librisk.so</div><div class="d">JNI_OnLoad</div></div>
+          <div class="link">→</div>
+          <div class="node"><div class="k">COLLECT</div><div class="v">设备指纹 12 项</div><div class="d">oaid / imei / mac</div></div>
+        </div>
+
+        <div class="branch">
+          <div>
+            <div class="vlabel">SIGN</div>
+            <div class="node"><div class="k">ALGO</div><div class="v">HMAC-SHA256</div><div class="d">key 派生自 so</div></div>
+          </div>
+          <div>
+            <div class="vlabel">UPLOAD</div>
+            <div class="node"><div class="k">ENDPOINT</div><div class="v">POST /v3/report</div><div class="d">gzip + sign</div></div>
+          </div>
+          <div>
+            <div class="vlabel">DETECT</div>
+            <div class="node"><div class="k">ENV</div><div class="v">root / hook / VM</div><div class="d">三项命中</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="log">
+        <div><b>12:04:11</b><span>jadx -d out/ risk-sdk.apk</span><span class="ok">done 2.3s</span></div>
+        <div><b>12:06:38</b><span>frida -U -f com.demo.app -l hook.js</span><span class="ok">attached</span></div>
+        <div><b>12:06:41</b><span>hook: librisk.so!Java_com_risk_Native_collect</span><span class="warn">hit 7 args</span></div>
+        <div><b>12:07:02</b><span>sign = HMAC-SHA256(payload, key)</span><span class="ok">key @ 0x4F2C</span></div>
+      </div>
+    </main>
+
+    <aside class="inspector">
+      <h2>节点属性</h2>
+      <dl>
+        <dt>模块</dt><dd>librisk.so</dd>
+        <dt>偏移</dt><dd>0x4F2C</dd>
+        <dt>导出</dt><dd>Java_com_risk_Native_collect</dd>
+        <dt>架构</dt><dd>arm64-v8a</dd>
+        <dt>保护</dt><dd>OLLVM · 字符串加密</dd>
+        <dt>状态</dt><dd style="color:#ffd479">已定位</dd>
+      </dl>
+
+      <h2>证据</h2>
+      <ul class="ev">
+        <li class="hot"><b>E-03</b>collect() 返回值包含 12 个字段，oaid 为空时回落 imei。</li>
+        <li><b>E-07</b>sign 参与字段按 key 字典序拼接，时间戳为秒级。</li>
+        <li><b>E-09</b>检测命中 hook 后，上报体新增 risk_flag=2。</li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="status">
+    <span><span class="dot"></span>idle</span>
+    <span>tokens 8,214 / 1,048,576</span>
+    <span class="sp"></span>
+    <span>代理 jp-tokyo · 82ms · 纯净度 86</span>
+  </footer>
+</div>
+</body>
+</html>

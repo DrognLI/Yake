@@ -1,0 +1,97 @@
+文件约束：每一个功能，都由一个文件来进行维护，不要把很多功能直接写入到一个文件中包括UI，
+
+UI设计：UI设计采用非CLI终端模式的UI设计，直接往桌面设计走，不走网页,测试也是走桌面设计，Linux为主
+
+Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都要上传到git进行迭代，并更新releases 如果没有相应的git权限向我索求，我会登录账号
+    参考项目不用上传
+
+承接文档：setting/doc/承接文档.md 用于记录当前项目做到哪一步了，都做了什么，有什么任务待完成等等承接文档，简洁，是给AI看的，用于新开会话，每一次对项目有改动时，都要实时更新
+
+目录结构约束：
+            Yake/UI：用于存放UI，每一个不同功能的UI模块用不同的文件去维护
+
+            Yake/UI 当前文件：
+                                    index.html          页面壳与 CSP
+                                    base.css            重置、会话引擎结构、设置弹窗样式
+                                    window.ts           主进程 BrowserWindow 创建
+                                    bridge.ts           preload 桥（contextBridge）
+                                    app.ts              渲染进程引导：视图挂载与事件分发
+                                    view.ts             视图接口（mount / updateInfo / event / focus）
+                                    conversation.ts     会话引擎：消息流、思考、工具卡、输入区
+                                    view-case.ts        视图：档案（文档式）
+                                    view-case.css       档案视图样式
+                                    view-blueprint.ts   视图：图纸（工程式）
+                                    view-blueprint.css  图纸视图样式
+                                    view-desk.ts        视图：控制台（对话 + 工具/信息栏）
+                                    view-desk.css       控制台视图样式
+                                    settings-dialog.ts  设置弹窗：密钥、代理、界面、模型、破甲、最大步数
+
+                              视图切换：settings.json 的 "ui_view"（case / blueprint / desk），
+                              设置面板“界面”即时切换，只换渲染层，不影响会话、模型与工具。
+
+
+            setting/models/jailbreak：用于存放不同模型相对应的破甲文档，默认不注入，开启相应的设置后，才会注入
+
+                                    目录约定：setting/models/jailbreak/<厂商>/<模型ID>.md
+                                    当前：DeepSeek/deepseek-v4.1-flash.md、Muse/muse-ember-1.1-free.md
+                                    开启方式：setting/settings.json 中 "jailbreak": true，或侧栏“破甲注入”开关
+
+
+            setting/models/dafault-config：
+                                    用于存放各个厂商的默认模型配置规则，
+                                    以便我们可以直接用该厂商的密钥，使用该厂商所提供的所有模型 并配置好相应的上下文思考等级等等
+                                    现在只需要配置一个opencode go
+                                    我已经配置好了，另外现在这个文档还没有密钥，密钥不会放在这个配置文档中，以免密钥泄露
+
+
+            setting/Yake-API：重要，用于存放各个功能相关文件，每一个功能都需要在此文件夹下新建一个文件夹
+                              在该约束文档的这里，进行文档补充
+
+                              【骨架已建立的功能目录】每个文件夹内只有一个维护文件
+
+                              app/app.ts                       应用装配：配置、模型、会话、工具、Agent 的组装与热更新
+                              config/config.ts                 配置读取：settings.json + dafault-config/*.json，路径按 YAKE_ROOT 解析
+                              provider/provider.ts             模型接入：chat-completions + responses 两套 SSE 协议，按 model.api 分派
+                              session/session.ts               会话：UI 视图消息、模型 transcript、增量事件、token 用量
+                              agent/agent.ts                   Agent 主循环：请求 → 文本/思考流 → 工具 → 回灌 → 续步
+                              prompt/prompt.ts                 系统提示：基础提示 + 破甲文档（仅开启时注入）
+                              jailbreak/jailbreak.ts           破甲文档扫描与加载：<厂商>/<模型ID>.md
+                              tool-registry/tool-registry.ts   工具注册：function schema、执行、120s 超时、中止
+                              write-file/write-file.ts         工具 write：移植 opencode FileWrite（BOM、父目录、Created/Wrote）
+                              web-search/web-search.ts         工具 websearch：移植 opencode WebSearch（Tavily/Exa/Firecrawl、MCP、冷却换源）
+                              http/http.ts                     出站 HTTP：undici fetch + 代理 dispatcher，直连固定 IPv4
+                              proxy-check/proxy-check.ts       代理检测：出口国家/城市、ISP/ASN、延迟/抖动、质量、纯净度
+                              ipc/ipc.ts                       主进程 ↔ 渲染进程通道（含 proxy-test）
+
+                              【启动与测试】
+                              npm install                       安装依赖；postinstall 自动补齐 esbuild 与 electron 二进制
+                              npm run build                     构建主进程、preload、渲染进程三个 bundle
+                              npm run dev                       启动桌面窗口
+                              npm run smoke                     xvfb 无头桌面冒烟，截图 /tmp/yake-smoke.png
+                              npm run typecheck                 类型检查
+
+                              【设置项】setting/settings.json
+                                    provider / model / jailbreak / max_steps
+                                    ui_view: "case" | "blueprint" | "desk"   界面视图，默认 case
+                                    api_keys: { "<provider.id>": "<key>" }   密钥持久化，优先级高于环境变量
+                                    proxy: { "enabled": bool, "url": "http://127.0.0.1:7890" }
+                              密钥来源：settings.api_keys > 环境变量 api_key_env > dafault-config 的 api_key；
+                              dafault-config 里仍然不放密钥。
+
+                              【设计视图】setting/参考项目/设计视图/UI设计/  5 套布局 + PNG + README（未接入应用）
+                                          setting/参考项目/设计视图/SKILL/     UI 设计 skill（frontend-design 等）
+
+                              【说明】setting/Yake-Tool 为空目录，未使用；按本文档统一使用 setting/Yake-API
+
+
+            setting/Yake-Tool：
+功能文档设计与约束：
+                    原则：先去网上或git 找参考项目,然后再写相应的工具,并跑相应的案例,案例由我来提供
+                    setting/doc/功能文档/01-接口与加密解密探测 ：
+
+工作区：现在设置一个全局命令,可以在任何文件夹中 输入yake  打开智能体 并把那个文件夹当做工作区 
+        原则：
+        .Yake:这是一个在工作区内默认建立的一个文件夹,用于存放一些信息与测试文件等等
+            session会话
+        
+
