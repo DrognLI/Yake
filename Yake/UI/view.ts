@@ -1,5 +1,7 @@
 // 视图接口：每套界面只负责框架与外观，会话事件走同一套引擎。
 
+import type { SessionListEntry } from "../../setting/Yake-API/app/app.ts"
+import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
 
 export type ViewActions = {
@@ -8,6 +10,9 @@ export type ViewActions = {
   reset: () => void
   setModel: (modelId: string) => void
   openSettings: () => void
+  switchSession: (id: string) => void
+  branch: (messageId: string) => void
+  revert: (messageId: string) => void
 }
 
 export type ViewContext = {
@@ -18,6 +23,7 @@ export type ViewContext = {
 export type UiView = {
   mount: (info: AppInfo) => void
   updateInfo: (info: AppInfo) => void
+  session: (snapshot: SessionSnapshot, sessions: SessionListEntry[], draft?: string) => void
   event: (event: AppEvent) => void
   focus: () => void
 }

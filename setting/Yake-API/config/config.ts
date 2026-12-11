@@ -84,6 +84,8 @@ export type Settings = {
   reasoning_effort?: string
   jailbreak?: boolean
   max_steps?: number
+  /** 模型请求失败后的重试次数（0-5），默认 1。 */
+  max_retries?: number
   workspace?: string
   /** 界面视图：blueprint 图纸 / case 档案 / desk 控制台。 */
   ui_view?: "blueprint" | "case" | "desk"
@@ -105,6 +107,7 @@ export type RuntimeConfig = {
   temperature?: number
   reasoningEffort?: string
   maxOutputTokens?: number
+  maxRetries: number
   workspace: string
   proxy: ProxyConfig
   sourceFile: string
@@ -228,6 +231,7 @@ export async function buildRuntimeConfig(settings: Settings): Promise<RuntimeCon
     temperature: providerFile.defaults?.temperature,
     reasoningEffort: pickReasoningEffort(model, providerFile.defaults, settings),
     maxOutputTokens: pickMaxOutputTokens(model, providerFile.defaults),
+    maxRetries: Math.min(5, Math.max(0, Math.floor(settings.max_retries ?? 1))),
     workspace,
     proxy,
     sourceFile,

@@ -7,6 +7,7 @@ export type SettingsPatch = {
   model?: string
   jailbreak?: boolean
   max_steps?: number
+  max_retries?: number
   apiKey?: string
   ui_view?: "blueprint" | "case" | "desk"
   proxy?: { enabled?: boolean; url?: string }
@@ -29,73 +30,91 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
   backdrop.className = "modal-backdrop"
   backdrop.hidden = true
   backdrop.innerHTML = `
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="yake-settings-title">
+    <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="yake-settings-title">
       <div class="modal-head">
         <h2 id="yake-settings-title">设置</h2>
         <button class="modal-close" type="button" aria-label="关闭">×</button>
       </div>
-      <div class="modal-body">
-        <section class="settings-group">
-          <div class="group-title">提供商 · <span class="provider-name"></span></div>
-          <label class="input-label" for="yake-key">API 密钥</label>
-          <div class="key-row">
-            <input id="yake-key" class="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥；留空表示不修改" />
-            <button class="key-reveal" type="button">显示</button>
-          </div>
-          <div class="key-meta"></div>
-          <button class="key-clear" type="button">清除已保存密钥</button>
-        </section>
 
-        <section class="settings-group">
-          <div class="group-title">代理</div>
-          <label class="switch-row">
-            <span class="switch-label">启用本地代理</span>
-            <input class="proxy-toggle" type="checkbox" />
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </label>
-          <input class="proxy-input" spellcheck="false" placeholder="http://127.0.0.1:7890" />
-          <div class="proxy-row">
-            <button class="proxy-test" type="button">测试代理</button>
-            <span class="proxy-hint">测试使用当前输入，不保存</span>
-          </div>
-          <div class="proxy-result"></div>
-        </section>
+      <div class="settings-layout">
+        <nav class="settings-nav">
+          <button class="settings-nav-item on" type="button" data-section="provider">提供商</button>
+          <button class="settings-nav-item" type="button" data-section="proxy">代理</button>
+          <button class="settings-nav-item" type="button" data-section="ui">界面</button>
+          <button class="settings-nav-item" type="button" data-section="model">模型</button>
+          <button class="settings-nav-item" type="button" data-section="prompt">提示词</button>
+          <button class="settings-nav-item" type="button" data-section="runtime">运行</button>
+        </nav>
 
-        <section class="settings-group">
-          <div class="group-title">界面</div>
-          <select class="settings-view">
-            <option value="case">档案 · 文档式</option>
-            <option value="blueprint">图纸 · 工程式</option>
-            <option value="desk">控制台 · 对话 + 证据栏</option>
-          </select>
-          <div class="key-meta">切换即时生效，不影响会话、模型与工具。</div>
-        </section>
+        <div class="settings-content">
+          <section class="settings-panel on" data-panel="provider">
+            <div class="group-title">提供商 · <span class="provider-name"></span></div>
+            <label class="input-label" for="yake-key">API 密钥</label>
+            <div class="key-row">
+              <input id="yake-key" class="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥；留空表示不修改" />
+              <button class="key-reveal" type="button">显示</button>
+            </div>
+            <div class="key-meta"></div>
+            <button class="key-clear" type="button">清除已保存密钥</button>
+          </section>
 
-        <section class="settings-group">
-          <div class="group-title">模型</div>
-          <select class="settings-model"></select>
-          <div class="key-meta model-meta"></div>
-        </section>
+          <section class="settings-panel" data-panel="proxy">
+            <div class="group-title">本地代理</div>
+            <label class="switch-row">
+              <span class="switch-label">启用本地代理</span>
+              <input class="proxy-toggle" type="checkbox" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+            <input class="proxy-input" spellcheck="false" placeholder="http://127.0.0.1:7890" />
+            <div class="proxy-row">
+              <button class="proxy-test" type="button">测试代理</button>
+              <span class="proxy-hint">测试使用当前输入，不保存</span>
+            </div>
+            <div class="proxy-result"></div>
+          </section>
 
-        <section class="settings-group">
-          <div class="group-title">提示词</div>
-          <label class="switch-row">
-            <span class="switch-label">破甲注入</span>
-            <input class="jailbreak-toggle" type="checkbox" />
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </label>
-          <div class="jailbreak-docs"></div>
-        </section>
+          <section class="settings-panel" data-panel="ui">
+            <div class="group-title">界面视图</div>
+            <select class="settings-view">
+              <option value="case">档案 · 文档式</option>
+              <option value="blueprint">图纸 · 工程式</option>
+              <option value="desk">控制台 · 对话 + 证据栏</option>
+            </select>
+            <div class="key-meta">切换即时生效，不影响会话、模型与工具。</div>
+          </section>
 
-        <section class="settings-group">
-          <div class="group-title">运行</div>
-          <div class="number-row">
-            <span class="input-label">最大步数</span>
-            <input class="number-input" type="number" min="1" max="64" />
-            <span class="number-hint">单轮工具调用上限</span>
-          </div>
-        </section>
+          <section class="settings-panel" data-panel="model">
+            <div class="group-title">模型</div>
+            <select class="settings-model"></select>
+            <div class="key-meta model-meta"></div>
+          </section>
+
+          <section class="settings-panel" data-panel="prompt">
+            <div class="group-title">提示词</div>
+            <label class="switch-row">
+              <span class="switch-label">破甲注入</span>
+              <input class="jailbreak-toggle" type="checkbox" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+            <div class="jailbreak-docs"></div>
+          </section>
+
+          <section class="settings-panel" data-panel="runtime">
+            <div class="group-title">运行</div>
+            <div class="number-row">
+              <span class="input-label">最大步数</span>
+              <input class="number-input" type="number" min="1" max="64" />
+              <span class="number-hint">单轮工具调用上限</span>
+            </div>
+            <div class="number-row">
+              <span class="input-label">重试次数</span>
+              <input class="number-input retry-input" type="number" min="0" max="5" />
+              <span class="number-hint">模型请求失败后的重试次数（0-5）</span>
+            </div>
+          </section>
+        </div>
       </div>
+
       <div class="modal-foot">
         <span class="save-hint"></span>
         <button class="modal-cancel" type="button">关闭</button>
@@ -120,10 +139,20 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
   const proxyTest = backdrop.querySelector<HTMLButtonElement>(".proxy-test")!
   const proxyResult = backdrop.querySelector<HTMLElement>(".proxy-result")!
   const stepsInput = backdrop.querySelector<HTMLInputElement>(".number-input")!
+  const retryInput = backdrop.querySelector<HTMLInputElement>(".retry-input")!
+  const navItems = [...backdrop.querySelectorAll<HTMLButtonElement>(".settings-nav-item")]
+  const panels = [...backdrop.querySelectorAll<HTMLElement>(".settings-panel")]
   const saveButton = backdrop.querySelector<HTMLButtonElement>(".modal-save")!
   const cancelButton = backdrop.querySelector<HTMLButtonElement>(".modal-cancel")!
   const closeButton = backdrop.querySelector<HTMLButtonElement>(".modal-close")!
   const saveHint = backdrop.querySelector<HTMLElement>(".save-hint")!
+
+  for (const item of navItems) {
+    item.addEventListener("click", () => {
+      navItems.forEach((entry) => entry.classList.toggle("on", entry === item))
+      panels.forEach((panel) => panel.classList.toggle("on", panel.dataset.panel === item.dataset.section))
+    })
+  }
 
   let info: AppInfo | null = null
   let closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -224,6 +253,7 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
       : "未发现破甲文档（setting/models/jailbreak/<厂商>/<模型ID>.md）"
 
     if (document.activeElement !== stepsInput) stepsInput.value = String(next.maxSteps)
+    if (document.activeElement !== retryInput) retryInput.value = String(next.maxRetries)
   }
 
   const close = () => {
@@ -303,6 +333,7 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
       model: modelSelect.value,
       jailbreak: jailbreakToggle.checked,
       max_steps: Number(stepsInput.value) || 16,
+      max_retries: Math.min(5, Math.max(0, Number(retryInput.value) || 0)),
       ui_view: viewSelect.value as SettingsPatch["ui_view"],
       proxy: { enabled: proxyToggle.checked, url: proxyInput.value.trim() },
     }

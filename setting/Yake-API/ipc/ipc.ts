@@ -2,10 +2,9 @@
 // 通道只做参数校验与转发，业务逻辑留在各自的功能模块里。
 
 import { ipcMain } from "electron"
-import type { AppContainer, AppInfo, SettingsPatch } from "../app/app.ts"
-import type { SessionEvent } from "../session/session.ts"
+import type { AppContainer, AppInfo, ServerEvent, SettingsPatch } from "../app/app.ts"
 
-export type AppEvent = SessionEvent | { type: "info"; info: AppInfo }
+export type AppEvent = ServerEvent | { type: "info"; info: AppInfo }
 
 export const IPC = {
   bootstrap: "yake:bootstrap",
@@ -15,6 +14,9 @@ export const IPC = {
   update: "yake:update",
   proxyTest: "yake:proxy-test",
   session: "yake:session",
+  sessionSwitch: "yake:session-switch",
+  sessionBranch: "yake:session-branch",
+  sessionRevert: "yake:session-revert",
 } as const
 
 export type IpcOk<T = object> = { ok: true } & T
@@ -31,6 +33,9 @@ function sanitizePatch(value: unknown): SettingsPatch {
   if (typeof patch.max_steps === "number" && Number.isFinite(patch.max_steps) && patch.max_steps > 0) {
     next.max_steps = Math.floor(patch.max_steps)
   }
+  if (typeof patch.max_retries === "number" && Number.isFinite(patch.max_retries) && patch.max_retries >= 0) {
+    next.max_retries = Math.min(5, Math.floor(patch.max_retries))
+  }
   if (patch.ui_view === "blueprint" || patch.ui_view === "case" || patch.ui_view === "desk") {
     next.ui_view = patch.ui_view
   }
@@ -45,7 +50,7 @@ function sanitizePatch(value: unknown): SettingsPatch {
 }
 
 export function registerIpc(container: AppContainer, publish: (event: AppEvent) => void): void {
-  ipcMain.handle(IPC.bootstrap, () => ({ info: container.info(), session: container.session.snapshot() }))
+  ipcMain.handle(IPC.bootstrap, () => ({ info: container.info(), ...container.sessionState() }))
 
   ipcMain.handle(IPC.prompt, (_event, text: unknown): IpcOk | IpcErr => {
     if (typeof text !== "string" || !text.trim()) return { ok: false, error: "消息不能为空" }
@@ -73,7 +78,25 @@ export function registerIpc(container: AppContainer, publish: (event: AppEvent) 
     }
   })
 
-  ipcMain.handle(IPC.session, () => container.session.snapshot())
+  ipcMain.handle(IPC.session, () => container.sessionState())
+
+  ipcMain.handle(IPC.sessionSwitch, (_event, id: unknown): IpcOk | IpcErr => {
+    if (typeof id !== "string" || !id) return { ok: false, error: "会话 ID 无效" }
+    container.switchSession(id)
+    return { ok: true }
+  })
+
+  ipcMain.handle(IPC.sessionBranch, (_event, messageId: unknown): IpcOk | IpcErr => {
+    if (typeof messageId !== "string" || !messageId) return { ok: false, error: "消息 ID 无效" }
+    container.branchSession(messageId)
+    return { ok: true }
+  })
+
+  ipcMain.handle(IPC.sessionRevert, (_event, messageId: unknown): IpcOk | IpcErr => {
+    if (typeof messageId !== "string" || !messageId) return { ok: false, error: "消息 ID 无效" }
+    container.revertMessage(messageId)
+    return { ok: true }
+  })
 
   ipcMain.handle(IPC.proxyTest, async (_event, url: unknown) => {
     try {

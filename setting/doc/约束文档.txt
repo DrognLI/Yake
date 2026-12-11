@@ -6,6 +6,8 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
     参考项目不用上传
 
 承接文档：setting/doc/承接文档.md 用于记录当前项目做到哪一步了，都做了什么，有什么任务待完成等等承接文档，简洁，是给AI看的，用于新开会话，每一次对项目有改动时，都要实时更新
+          
+
 
 目录结构约束：
             Yake/UI：用于存放UI，每一个不同功能的UI模块用不同的文件去维护
@@ -71,7 +73,7 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               npm run typecheck                 类型检查
 
                               【设置项】setting/settings.json
-                                    provider / model / jailbreak / max_steps
+                                    provider / model / jailbreak / max_steps / max_retries（0-5，模型请求重试次数）
                                     ui_view: "case" | "blueprint" | "desk"   界面视图，默认 case
                                     api_keys: { "<provider.id>": "<key>" }   密钥持久化，优先级高于环境变量
                                     proxy: { "enabled": bool, "url": "http://127.0.0.1:7890" }
@@ -94,10 +96,12 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
 
 
 工作区：现在设置一个全局命令,可以在任何文件夹中 输入 yake  打开智能体 并把那个文件夹当做工作区 
+        我们项目本身不存储任何的session存储，只会存到工作区这个必须建的文件夹中
         原则：
         .Yake:这是一个在工作区内默认建立的一个文件夹,用于存放一些信息与测试文件等等
             .Yake/session：session会话
             .Yake/text： 测试文件
+
 
         
 

@@ -1,6 +1,8 @@
 // 视图：图纸。深蓝工程图纸，会话在工作区，右侧属性检查器。
 
 import { createConversation } from "./conversation.ts"
+import type { SessionListEntry } from "./types.ts"
+import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
 import type { UiView, ViewContext } from "./view.ts"
 
@@ -11,6 +13,8 @@ export function createBlueprintView(context: ViewContext): UiView {
     <div class="bp-shell">
       <header class="bp-top">
         <div class="bp-brand"><b>YAKE</b> / 图纸</div>
+        <div class="bp-crumb"></div>
+        <select class="bp-session" title="切换会话"></select>
         <div class="bp-file"></div>
         <div class="bp-top-meta"></div>
       </header>
@@ -50,6 +54,8 @@ export function createBlueprintView(context: ViewContext): UiView {
     </div>
   `
 
+  const crumbEl = root.querySelector<HTMLElement>(".bp-crumb")!
+  const sessionSelect = root.querySelector<HTMLSelectElement>(".bp-session")!
   const fileEl = root.querySelector<HTMLElement>(".bp-file")!
   const metaEl = root.querySelector<HTMLElement>(".bp-top-meta")!
   const kvEl = root.querySelector<HTMLElement>(".bp-kv")!
@@ -63,11 +69,13 @@ export function createBlueprintView(context: ViewContext): UiView {
 
   const conversation = createConversation({
     placeholder: "输入指令或粘贴样本路径…",
-    hint: "Enter 发送 · Shift+Enter 换行",
+    hint: "Enter 发送 · Shift+Enter 换行 · 右键消息可撤回/分支",
     emptyTitle: "分析工作台",
     emptyText: "先定位结构，再下结论。样本、偏移、请求都当作证据。",
     onSend: actions.send,
     onStop: actions.stop,
+    onBranch: actions.branch,
+    onRevert: actions.revert,
   })
   threadHost.append(conversation.thread)
   composerHost.append(conversation.composer)
@@ -75,6 +83,8 @@ export function createBlueprintView(context: ViewContext): UiView {
   let info: AppInfo | null = null
   let lastTool = ""
   let lastStatus = ""
+  let activeId = ""
+  let title = "新会话"
 
   const row = (label: string, value: string) => {
     const dt = document.createElement("dt")
@@ -84,10 +94,22 @@ export function createBlueprintView(context: ViewContext): UiView {
     return [dt, dd] as const
   }
 
+  const renderSessions = (entries: SessionListEntry[]) => {
+    sessionSelect.innerHTML = ""
+    for (const entry of entries) {
+      const option = document.createElement("option")
+      option.value = entry.id
+      option.textContent = entry.title || "新会话"
+      sessionSelect.append(option)
+    }
+    if (entries.some((entry) => entry.id === activeId)) sessionSelect.value = activeId
+  }
+
   const render = () => {
     if (!info) return
     const proxy = info.proxy.enabled ? info.proxy.url : "直连"
     fileEl.textContent = info.workspace || "(未设置工作区)"
+    crumbEl.textContent = title
     metaEl.innerHTML = ""
     const model = document.createElement("span")
     model.textContent = info.model.name
@@ -137,6 +159,19 @@ export function createBlueprintView(context: ViewContext): UiView {
       render()
     },
 
+    session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
+      activeId = snapshot.id
+      title = snapshot.title || "新会话"
+      conversation.reset()
+      for (const message of snapshot.messages) conversation.apply({ type: "message", message })
+      conversation.setRunning(snapshot.status === "running")
+      if (draft !== undefined) conversation.setDraft(draft)
+      stateTextEl.textContent = snapshot.status === "running" ? "running" : "idle"
+      stateTextEl.classList.toggle("is-running", snapshot.status === "running")
+      renderSessions(entries)
+      render()
+    },
+
     event(event: AppEvent) {
       if (event.type === "status") {
         conversation.setRunning(event.state === "running")
@@ -147,6 +182,10 @@ export function createBlueprintView(context: ViewContext): UiView {
       if (event.type === "usage") {
         tokenEl.textContent = event.usage.total_tokens ? `tokens ${event.usage.total_tokens}` : ""
         return
+      }
+      if (event.type === "message" && event.message.role === "user" && title === "新会话") {
+        title = event.message.content.slice(0, 28) || "新会话"
+        render()
       }
       if (event.type === "tool-start") {
         lastTool = event.name
@@ -176,6 +215,10 @@ export function createBlueprintView(context: ViewContext): UiView {
       conversation.focus()
     },
   }
+
+  sessionSelect.addEventListener("change", () => {
+    if (sessionSelect.value && sessionSelect.value !== activeId) actions.switchSession(sessionSelect.value)
+  })
 
   root.querySelectorAll<HTMLButtonElement>(".bp-rail-item")[1]?.addEventListener("click", actions.openSettings)
   root.querySelector<HTMLButtonElement>(".bp-rail-item")?.addEventListener("click", () => conversation.focus())

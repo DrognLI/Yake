@@ -7,7 +7,7 @@ import type { Session } from "../session/session.ts"
 import type { ToolRegistry } from "../tool-registry/tool-registry.ts"
 
 export type AgentDeps = {
-  session: Session
+  getSession: () => Session
   registry: ToolRegistry
   getRuntime: () => RuntimeConfig
   getProvider: () => Provider
@@ -43,7 +43,8 @@ export class AgentLoop {
   }
 
   async run(text: string): Promise<void> {
-    const { session, registry } = this.deps
+    const { registry } = this.deps
+    const session = this.deps.getSession()
 
     if (this.controller) {
       session.fail("上一轮仍在运行，请先停止或等待完成。")

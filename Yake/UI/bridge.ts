@@ -9,6 +9,9 @@ const api = {
   stop: () => ipcRenderer.invoke("yake:stop"),
   reset: () => ipcRenderer.invoke("yake:reset"),
   session: () => ipcRenderer.invoke("yake:session"),
+  switchSession: (id: string) => ipcRenderer.invoke("yake:session-switch", id),
+  branchSession: (messageId: string) => ipcRenderer.invoke("yake:session-branch", messageId),
+  revertMessage: (messageId: string) => ipcRenderer.invoke("yake:session-revert", messageId),
   update: (patch: Record<string, unknown>) => ipcRenderer.invoke("yake:update", patch),
   testProxy: (url?: string) => ipcRenderer.invoke("yake:proxy-test", url),
   onEvent: (handler: (event: unknown) => void) => {

@@ -1,6 +1,8 @@
 // 视图：控制台。浅色非对称双栏：左对话，右工具/信息栏。
 
 import { createConversation } from "./conversation.ts"
+import type { SessionListEntry } from "./types.ts"
+import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
 import type { UiView, ViewContext } from "./view.ts"
 
@@ -12,6 +14,7 @@ export function createDeskView(context: ViewContext): UiView {
       <header class="desk-top">
         <div class="desk-brand">Yake<span>.</span></div>
         <div class="desk-crumb">工作台</div>
+        <select class="desk-session" title="切换会话"></select>
         <div class="desk-search" title="搜索暂未接入">搜索会话、文件、证据 <kbd>⌘K</kbd></div>
         <div class="desk-sp"></div>
         <button class="desk-chip" type="button"></button>
@@ -44,6 +47,8 @@ export function createDeskView(context: ViewContext): UiView {
     </div>
   `
 
+  const crumbEl = root.querySelector<HTMLElement>(".desk-crumb")!
+  const sessionSelect = root.querySelector<HTMLSelectElement>(".desk-session")!
   const chipEl = root.querySelector<HTMLButtonElement>(".desk-chip")!
   const stateEl = root.querySelector<HTMLElement>(".desk-state")!
   const usageEl = root.querySelector<HTMLElement>(".desk-usage")!
@@ -62,6 +67,8 @@ export function createDeskView(context: ViewContext): UiView {
     emptyText: "证据优先。先看运行时，再看源码。",
     onSend: actions.send,
     onStop: actions.stop,
+    onBranch: actions.branch,
+    onRevert: actions.revert,
   })
   threadHost.append(conversation.thread)
   composerHost.append(conversation.composer)
@@ -70,6 +77,8 @@ export function createDeskView(context: ViewContext): UiView {
   let lastTool = ""
   let lastStatus = ""
   let toolCount = 0
+  let activeId = ""
+  let title = "工作台"
 
   const renderTools = () => {
     toolsPane.innerHTML = ""
@@ -130,8 +139,20 @@ export function createDeskView(context: ViewContext): UiView {
     return `${Math.round(value / 1000)}k`
   }
 
+  const renderSessions = (entries: SessionListEntry[]) => {
+    sessionSelect.innerHTML = ""
+    for (const entry of entries) {
+      const option = document.createElement("option")
+      option.value = entry.id
+      option.textContent = entry.title || "新会话"
+      sessionSelect.append(option)
+    }
+    if (entries.some((entry) => entry.id === activeId)) sessionSelect.value = activeId
+  }
+
   const renderHeader = () => {
     if (!info) return
+    crumbEl.textContent = title
     chipEl.textContent = `${info.model.name} · ${contextLabel(info.model.contextWindow)}`
     const proxy = info.proxy.enabled ? info.proxy.url : "直连"
     proxyEl.textContent = `proxy ${proxy}`
@@ -166,6 +187,19 @@ export function createDeskView(context: ViewContext): UiView {
       renderAll()
     },
 
+    session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
+      activeId = snapshot.id
+      title = snapshot.title || "工作台"
+      conversation.reset()
+      for (const message of snapshot.messages) conversation.apply({ type: "message", message })
+      conversation.setRunning(snapshot.status === "running")
+      if (draft !== undefined) conversation.setDraft(draft)
+      stateEl.textContent = snapshot.status === "running" ? "运行中" : "空闲"
+      stateEl.classList.toggle("is-running", snapshot.status === "running")
+      renderSessions(entries)
+      renderHeader()
+    },
+
     event(event: AppEvent) {
       if (event.type === "status") {
         conversation.setRunning(event.state === "running")
@@ -178,6 +212,10 @@ export function createDeskView(context: ViewContext): UiView {
           ? `tokens ${event.usage.prompt_tokens ?? 0} → ${event.usage.completion_tokens ?? 0} · 共 ${event.usage.total_tokens}`
           : ""
         return
+      }
+      if (event.type === "message" && event.message.role === "user" && title === "工作台") {
+        title = event.message.content.slice(0, 24) || "工作台"
+        renderHeader()
       }
       if (event.type === "tool-start") {
         toolCount += 1
@@ -209,6 +247,10 @@ export function createDeskView(context: ViewContext): UiView {
       conversation.focus()
     },
   }
+
+  sessionSelect.addEventListener("change", () => {
+    if (sessionSelect.value && sessionSelect.value !== activeId) actions.switchSession(sessionSelect.value)
+  })
 
   chipEl.addEventListener("click", actions.openSettings)
   root.querySelector<HTMLButtonElement>(".desk-settings")!.addEventListener("click", actions.openSettings)

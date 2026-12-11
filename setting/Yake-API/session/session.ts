@@ -42,6 +42,7 @@ export type SessionSnapshot = {
 export class Session {
   readonly id = randomUUID()
   readonly createdAt = Date.now()
+  updatedAt = Date.now()
   status: "idle" | "running" = "idle"
   title = "新会话"
   messages: UiMessage[] = []
@@ -52,7 +53,10 @@ export class Session {
   private readonly messageIndex = new Map<string, UiMessage>()
 
   constructor(emit: (event: SessionEvent) => void) {
-    this.emitEvent = emit
+    this.emitEvent = (event) => {
+      this.updatedAt = Date.now()
+      emit(event)
+    }
   }
 
   snapshot(): SessionSnapshot {
@@ -145,6 +149,68 @@ export class Session {
 
   fail(message: string): void {
     this.emitEvent({ type: "error", message })
+  }
+
+  /** 从快照恢复消息（切换会话 / 分支用）。 */
+  restore(messages: UiMessage[], title?: string): void {
+    this.messages = messages.map((message) => ({
+      ...message,
+      tools: message.tools.map((tool) => ({ ...tool })),
+    }))
+    this.messageIndex.clear()
+    for (const message of this.messages) this.messageIndex.set(message.id, message)
+    this.transcript = Session.rebuildTranscript(this.messages)
+    if (title) this.title = title
+    this.updatedAt = Date.now()
+  }
+
+  /** 撤销到指定消息之前，返回被撤回的用户输入（用于回填输入框）。 */
+  revertTo(messageId: string): string | null {
+    const index = this.messages.findIndex((message) => message.id === messageId)
+    if (index < 0) return null
+    const target = this.messages[index]
+    this.messages = this.messages.slice(0, index)
+    this.messageIndex.clear()
+    for (const message of this.messages) this.messageIndex.set(message.id, message)
+    this.transcript = Session.rebuildTranscript(this.messages)
+    if (!this.messages.length) this.title = "新会话"
+    this.updatedAt = Date.now()
+    return target.role === "user" ? target.content : null
+  }
+
+  /** 截取到指定消息（含），用于创建分支会话。 */
+  through(messageId: string): UiMessage[] | null {
+    const index = this.messages.findIndex((message) => message.id === messageId)
+    if (index < 0) return null
+    return this.messages.slice(0, index + 1).map((message) => ({
+      ...message,
+      tools: message.tools.map((tool) => ({ ...tool })),
+    }))
+  }
+
+  /** 从 UI 消息重建模型 transcript（撤回/分支后保持一致）。 */
+  static rebuildTranscript(messages: UiMessage[]): ChatMessage[] {
+    const transcript: ChatMessage[] = []
+    for (const message of messages) {
+      if (message.role === "user") {
+        transcript.push({ role: "user", content: message.content })
+        continue
+      }
+      const calls: ToolCall[] = message.tools.map((tool) => ({
+        id: tool.callId,
+        type: "function",
+        function: { name: tool.name, arguments: tool.input || "{}" },
+      }))
+      transcript.push({
+        role: "assistant",
+        content: message.content || null,
+        ...(calls.length ? { tool_calls: calls } : {}),
+      })
+      for (const tool of message.tools) {
+        transcript.push({ role: "tool", tool_call_id: tool.callId, name: tool.name, content: tool.output ?? "" })
+      }
+    }
+    return transcript
   }
 
   reset(): void {

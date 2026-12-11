@@ -86,8 +86,9 @@ async function postJson(
   const timeout = AbortSignal.timeout(config.timeoutMs)
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
   let lastError: unknown
+  const attempts = 1 + Math.max(0, config.maxRetries)
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const response = await proxyFetch(url, {
         method: "POST",
@@ -108,7 +109,7 @@ async function postJson(
       if (signal?.aborted) throw error
       if (error instanceof ProviderError) throw error
       lastError = error
-      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 700))
+      if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)))
     }
   }
 

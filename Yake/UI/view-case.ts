@@ -1,10 +1,19 @@
 // 视图：档案。左侧案件索引，中间文档纸，右侧边注，底部行内输入。
 
 import { createConversation } from "./conversation.ts"
+import type { SessionListEntry } from "./types.ts"
+import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
 import type { UiView, ViewContext } from "./view.ts"
 
 const DATE = new Date().toISOString().slice(0, 10)
+
+function timeLabel(value: number): string {
+  const date = new Date(value)
+  const hh = String(date.getHours()).padStart(2, "0")
+  const mm = String(date.getMinutes()).padStart(2, "0")
+  return `${hh}:${mm}`
+}
 
 export function createCaseView(context: ViewContext): UiView {
   const { root, actions } = context
@@ -73,11 +82,13 @@ export function createCaseView(context: ViewContext): UiView {
 
   const conversation = createConversation({
     placeholder: "描述目标、贴样本路径，或直接说下一步要做什么",
-    hint: "Enter 发送 · Shift+Enter 换行",
+    hint: "Enter 发送 · Shift+Enter 换行 · 右键消息可撤回/分支",
     emptyTitle: "新案件",
     emptyText: "描述目标，先取证，再下结论。",
     onSend: actions.send,
     onStop: actions.stop,
+    onBranch: actions.branch,
+    onRevert: actions.revert,
   })
   mainEl.append(conversation.thread)
   composerEl.append(conversation.composer)
@@ -86,20 +97,30 @@ export function createCaseView(context: ViewContext): UiView {
   let title = "新会话"
   let toolCount = 0
   let lastTool = ""
-
-  const sessionItem = document.createElement("div")
-  sessionItem.className = "case-item on"
-  const sessionName = document.createElement("b")
-  sessionName.textContent = title
-  const sessionCount = document.createElement("i")
-  sessionCount.textContent = "0"
-  sessionItem.append(sessionName, sessionCount)
-  sessionsEl.append(sessionItem)
+  let activeId = ""
+  let sessions: SessionListEntry[] = []
 
   const setTitle = (next: string) => {
-    title = next
+    title = next || "新会话"
     titleEl.textContent = title
-    sessionName.textContent = title
+  }
+
+  const renderSessions = () => {
+    sessionsEl.innerHTML = ""
+    for (const entry of sessions) {
+      const item = document.createElement("button")
+      item.type = "button"
+      item.className = `case-item${entry.id === activeId ? " on" : ""}`
+      const name = document.createElement("b")
+      name.textContent = entry.title || "新会话"
+      const time = document.createElement("i")
+      time.textContent = timeLabel(entry.updatedAt)
+      item.append(name, time)
+      item.addEventListener("click", () => {
+        if (entry.id !== activeId) actions.switchSession(entry.id)
+      })
+      sessionsEl.append(item)
+    }
   }
 
   const addNote = (label: string, value: string) => {
@@ -119,8 +140,7 @@ export function createCaseView(context: ViewContext): UiView {
     modelEl.textContent = `model ${info.model.id}`
     proxyEl.textContent = `proxy ${proxy}`
     subEl.textContent = `${info.provider.name} · ${info.model.name}`
-    countEl.textContent = `工具 ${toolCount}`
-    sessionCount.textContent = String(toolCount)
+    countEl.textContent = `工具 ${toolCount} · 会话 ${sessions.length}`
 
     marginEl.innerHTML = ""
     addNote("模型", `${info.model.id}${info.model.reasoningEffort ? ` · ${info.model.reasoningEffort}` : ""}`)
@@ -140,11 +160,25 @@ export function createCaseView(context: ViewContext): UiView {
     mount(next) {
       info = next
       renderStatic()
+      renderSessions()
       conversation.focus()
     },
 
     updateInfo(next) {
       info = next
+      renderStatic()
+    },
+
+    session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
+      sessions = entries
+      activeId = snapshot.id
+      setTitle(snapshot.title)
+      conversation.reset()
+      for (const message of snapshot.messages) conversation.apply({ type: "message", message })
+      conversation.setRunning(snapshot.status === "running")
+      if (draft !== undefined) conversation.setDraft(draft)
+      setStatus(snapshot.status)
+      renderSessions()
       renderStatic()
     },
 
@@ -155,12 +189,12 @@ export function createCaseView(context: ViewContext): UiView {
         return
       }
       if (event.type === "usage") {
-        const total = event.usage.total_tokens
-        usageEl.textContent = total ? `tokens ${total}` : ""
+        usageEl.textContent = event.usage.total_tokens ? `tokens ${event.usage.total_tokens}` : ""
         return
       }
       if (event.type === "message" && event.message.role === "user" && title === "新会话") {
-        setTitle(event.message.content.slice(0, 28) || "新会话")
+        setTitle(event.message.content.slice(0, 28))
+        renderSessions()
       }
       if (event.type === "tool-start") {
         toolCount += 1

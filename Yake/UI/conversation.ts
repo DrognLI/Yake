@@ -11,6 +11,8 @@ export type ConversationOptions = {
   emptyText: string
   onSend: (text: string) => void
   onStop: () => void
+  onBranch: (messageId: string) => void
+  onRevert: (messageId: string) => void
 }
 
 export type Conversation = {
@@ -18,6 +20,7 @@ export type Conversation = {
   composer: HTMLElement
   apply: (event: AppEvent) => boolean
   setRunning: (running: boolean) => void
+  setDraft: (text: string) => void
   reset: () => void
   focus: () => void
 }
@@ -34,6 +37,7 @@ type ToolNode = {
 type MessageNode = {
   root: HTMLElement
   content: HTMLElement
+  createdAt: number
   reasoning?: HTMLDetailsElement
   reasoningText?: HTMLElement
   tools?: HTMLElement
@@ -106,7 +110,7 @@ export function createConversation(options: ConversationOptions): Conversation {
       body.className = "msg-body"
       root.append(body)
       thread.append(root)
-      return { root, content: body, toolNodes: new Map() }
+      return { root, content: body, createdAt: message.createdAt, toolNodes: new Map() }
     }
 
     const reasoning = document.createElement("details")
@@ -125,7 +129,7 @@ export function createConversation(options: ConversationOptions): Conversation {
 
     root.append(reasoning, content, tools)
     thread.append(root)
-    return { root, content, reasoning, reasoningText, tools, toolNodes: new Map() }
+    return { root, content, createdAt: message.createdAt, reasoning, reasoningText, tools, toolNodes: new Map() }
   }
 
   const createTool = (node: MessageNode, callId: string, name: string, input: string): ToolNode => {
@@ -202,6 +206,84 @@ export function createConversation(options: ConversationOptions): Conversation {
   stopButton.addEventListener("click", () => options.onStop())
   autoGrow()
   refreshButtons()
+
+  const formatTime = (value: number): string => {
+    const date = new Date(value)
+    const now = new Date()
+    const hh = String(date.getHours()).padStart(2, "0")
+    const mm = String(date.getMinutes()).padStart(2, "0")
+    return date.toDateString() === now.toDateString()
+      ? `今天 ${hh}:${mm}`
+      : `${date.getMonth() + 1}月${date.getDate()}日 ${hh}:${mm}`
+  }
+
+  let menu: HTMLElement | null = null
+  const closeMenu = () => {
+    menu?.remove()
+    menu = null
+  }
+
+  const openMenu = (event: MouseEvent, messageId: string) => {
+    closeMenu()
+    const node = nodes.get(messageId)
+    if (!node) return
+
+    const box = document.createElement("div")
+    box.className = "msg-menu"
+    const time = document.createElement("div")
+    time.className = "msg-menu-time"
+    time.textContent = formatTime(node.createdAt)
+    box.append(time)
+
+    const item = (label: string, action: () => void) => {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.textContent = label
+      button.addEventListener("click", () => {
+        closeMenu()
+        action()
+      })
+      box.append(button)
+    }
+
+    item("复制消息", () => {
+      const text = node.content.textContent ?? ""
+      void navigator.clipboard.writeText(text).catch(() => {
+        const area = document.createElement("textarea")
+        area.value = text
+        document.body.append(area)
+        area.select()
+        document.execCommand("copy")
+        area.remove()
+      })
+    })
+    item("从此消息创建新会话", () => options.onBranch(messageId))
+    item("撤销此消息", () => options.onRevert(messageId))
+
+    box.style.left = `${event.clientX}px`
+    box.style.top = `${event.clientY}px`
+    document.body.append(box)
+    const rect = box.getBoundingClientRect()
+    box.style.left = `${Math.max(8, Math.min(event.clientX, window.innerWidth - rect.width - 8))}px`
+    box.style.top = `${Math.max(8, Math.min(event.clientY, window.innerHeight - rect.height - 8))}px`
+    menu = box
+  }
+
+  thread.addEventListener("contextmenu", (event) => {
+    const element = (event.target as HTMLElement).closest(".msg") as HTMLElement | null
+    const messageId = element?.dataset.messageId
+    if (!messageId) return
+    event.preventDefault()
+    openMenu(event, messageId)
+  })
+
+  document.addEventListener("mousedown", (event) => {
+    if (menu && !menu.contains(event.target as Node)) closeMenu()
+  })
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenu()
+  })
+  thread.addEventListener("scroll", closeMenu)
 
   const upsert = (message: UiMessage) => {
     clearEmpty()
@@ -312,6 +394,13 @@ export function createConversation(options: ConversationOptions): Conversation {
       for (const node of nodes.values()) node.root.classList.remove("is-streaming")
       if (next && lastAssistant) lastAssistant.root.classList.add("is-streaming")
       if (!next) input.focus()
+    },
+
+    setDraft(text) {
+      input.value = text
+      autoGrow()
+      refreshButtons()
+      input.focus()
     },
 
     reset() {

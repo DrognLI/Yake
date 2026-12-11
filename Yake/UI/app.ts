@@ -5,8 +5,11 @@ import { createSettingsDialog } from "./settings-dialog.ts"
 import { createBlueprintView } from "./view-blueprint.ts"
 import { createCaseView } from "./view-case.ts"
 import { createDeskView } from "./view-desk.ts"
-import type { AppEvent, AppInfo } from "./types.ts"
+import type { AppInfo, AppEvent, SessionListEntry } from "./types.ts"
+import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { UiView, ViewActions } from "./view.ts"
+
+type SessionState = { session: SessionSnapshot; sessions: SessionListEntry[] }
 
 const root = document.getElementById("app")
 if (!root) throw new Error("缺少 #app 根节点")
@@ -69,6 +72,15 @@ const actions: ViewActions = {
     })
   },
   openSettings: () => dialog.open(),
+  switchSession: (id) => {
+    void window.yake.switchSession(id)
+  },
+  branch: (messageId) => {
+    void window.yake.branchSession(messageId)
+  },
+  revert: (messageId) => {
+    void window.yake.revertMessage(messageId)
+  },
 }
 
 function createView(name: string): UiView {
@@ -77,7 +89,7 @@ function createView(name: string): UiView {
   return createCaseView({ root: root!, actions })
 }
 
-function applyInfo(info: AppInfo): void {
+function applyInfo(info: AppInfo, state?: SessionState): void {
   dialog.update(info)
 
   if (info.ui.view !== currentView) {
@@ -90,10 +102,13 @@ function applyInfo(info: AppInfo): void {
 
     // 切换视图后回放主进程里的会话，避免丢失上下文。
     const mounted = view
-    void window.yake.session().then((snapshot) => {
+    if (state) {
+      mounted.session(state.session, state.sessions)
+      return
+    }
+    void window.yake.session().then((next) => {
       if (view !== mounted) return
-      for (const message of snapshot.messages) mounted.event({ type: "message", message })
-      mounted.event({ type: "status", state: snapshot.status })
+      mounted.session(next.session, next.sessions)
     })
     return
   }
@@ -106,12 +121,16 @@ window.yake.onEvent((event: AppEvent) => {
     applyInfo(event.info)
     return
   }
+  if (event.type === "session") {
+    view?.session(event.snapshot, event.sessions, event.draft)
+    return
+  }
   view?.event(event)
 })
 
 async function boot(): Promise<void> {
   const initial = await window.yake.bootstrap()
-  applyInfo(initial.info)
+  applyInfo(initial.info, { session: initial.session, sessions: initial.sessions })
   view?.focus()
 }
 

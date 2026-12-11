@@ -1,5 +1,5 @@
-// 应用装配：把配置、模型、会话、工具、Agent 循环组装成一个可用的容器。
-// 这里只做装配与生命周期，不实现具体功能。
+// 应用装配：配置、模型、会话、工具、Agent 循环。
+// 会话可多开：新会话、切换、从消息分支、撤回消息都在这里。
 
 import {
   ConfigError,
@@ -12,13 +12,34 @@ import {
 import { createProvider, type Provider } from "../provider/provider.ts"
 import { configureProxy, normalizeProxy, type ProxyConfig } from "../http/http.ts"
 import { checkProxy, type ProxyStatus } from "../proxy-check/proxy-check.ts"
-import { Session, type SessionEvent, type SessionSnapshot } from "../session/session.ts"
+import {
+  Session,
+  type SessionEvent,
+  type SessionSnapshot,
+  type UiMessage,
+} from "../session/session.ts"
 import { ToolRegistry } from "../tool-registry/tool-registry.ts"
 import { AgentLoop } from "../agent/agent.ts"
 import { buildSystemMessages } from "../prompt/prompt.ts"
 import { listJailbreakDocs, loadJailbreak, type JailbreakDoc, type LoadedJailbreak } from "../jailbreak/jailbreak.ts"
 import { writeFileTool } from "../write-file/write-file.ts"
 import { webSearchTool } from "../web-search/web-search.ts"
+
+export type SessionListEntry = {
+  id: string
+  title: string
+  status: "idle" | "running"
+  updatedAt: number
+}
+
+export type SessionBroadcast = {
+  type: "session"
+  snapshot: SessionSnapshot
+  sessions: SessionListEntry[]
+  draft?: string
+}
+
+export type ServerEvent = SessionEvent | SessionBroadcast
 
 export type AppInfo = {
   provider: { id: string; name: string; baseUrl: string }
@@ -46,6 +67,7 @@ export type AppInfo = {
   workspace: string
   configError?: string
   maxSteps: number
+  maxRetries: number
 }
 
 export type SettingsPatch = Partial<Omit<Settings, "api_keys" | "proxy">> & {
@@ -55,25 +77,29 @@ export type SettingsPatch = Partial<Omit<Settings, "api_keys" | "proxy">> & {
 }
 
 export type AppContainer = {
-  session: Session
   info: () => AppInfo
   prompt: (text: string) => Promise<void>
   stop: () => void
-  reset: () => void
   update: (patch: SettingsPatch) => Promise<AppInfo>
   testProxy: (url?: string) => Promise<ProxyStatus>
+  sessionState: () => { session: SessionSnapshot; sessions: SessionListEntry[] }
+  reset: () => void
+  switchSession: (id: string) => void
+  branchSession: (messageId: string) => void
+  revertMessage: (messageId: string) => void
 }
 
 export type BootstrapResult = {
   info: AppInfo
   session: SessionSnapshot
+  sessions: SessionListEntry[]
 }
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export async function bootstrap(publish: (event: SessionEvent) => void): Promise<AppContainer> {
+export async function bootstrap(publish: (event: ServerEvent) => void): Promise<AppContainer> {
   let settings = await loadSettings()
   let runtime: RuntimeConfig | null = null
   let provider: Provider | null = null
@@ -81,7 +107,42 @@ export async function bootstrap(publish: (event: SessionEvent) => void): Promise
   let jailbreak: LoadedJailbreak | null = null
   let jailbreakDocs: JailbreakDoc[] = []
 
-  const session = new Session(publish)
+  const sessions: Session[] = []
+  let active: Session | null = null
+
+  const listSessions = (): SessionListEntry[] =>
+    sessions.map((session) => ({
+      id: session.id,
+      title: session.title,
+      status: session.status,
+      updatedAt: session.updatedAt,
+    }))
+
+  const current = (): Session => {
+    if (!active) throw new Error("没有活动会话")
+    return active
+  }
+
+  function makeSession(seed?: { messages: UiMessage[]; title?: string }): Session {
+    let self: Session
+    const session = new Session((event) => {
+      if (active === self) publish(event)
+    })
+    self = session
+    if (seed) session.restore(seed.messages, seed.title)
+    sessions.unshift(session)
+    return session
+  }
+
+  const publishSession = (draft?: string): void => {
+    const session = current()
+    publish({ type: "session", snapshot: session.snapshot(), sessions: listSessions(), draft })
+  }
+
+  const halt = (): void => {
+    if (agent.running) agent.stop()
+    if (active?.status === "running") active.setStatus("idle")
+  }
 
   async function refresh(): Promise<void> {
     configureProxy(settings.proxy)
@@ -105,8 +166,10 @@ export async function bootstrap(publish: (event: SessionEvent) => void): Promise
 
   const registry = new ToolRegistry().register(writeFileTool).register(webSearchTool)
 
+  active = makeSession()
+
   const agent = new AgentLoop({
-    session,
+    getSession: current,
     registry,
     getRuntime: () => {
       if (!runtime) throw new ConfigError(configError ?? "模型配置不可用")
@@ -158,18 +221,49 @@ export async function bootstrap(publish: (event: SessionEvent) => void): Promise
       workspace: runtime?.workspace ?? "",
       configError: configError ?? undefined,
       maxSteps: settings.max_steps ?? 16,
+      maxRetries: runtime?.maxRetries ?? settings.max_retries ?? 1,
     }
   }
 
   return {
-    session,
     info,
     prompt: (text) => agent.run(text),
     stop: () => agent.stop(),
+
+    sessionState: () => ({ session: current().snapshot(), sessions: listSessions() }),
+
     reset: () => {
-      if (agent.running) agent.stop()
-      session.reset()
+      halt()
+      active = makeSession()
+      publishSession()
     },
+
+    switchSession: (id) => {
+      const target = sessions.find((session) => session.id === id)
+      if (!target || target === active) return
+      halt()
+      active = target
+      publishSession()
+    },
+
+    branchSession: (messageId) => {
+      const source = current()
+      const prefix = source.through(messageId)
+      if (!prefix) {
+        publish({ type: "error", message: "找不到要分支的消息" })
+        return
+      }
+      halt()
+      active = makeSession({ messages: prefix, title: `${source.title} · 分支` })
+      publishSession()
+    },
+
+    revertMessage: (messageId) => {
+      halt()
+      const draft = current().revertTo(messageId)
+      publishSession(draft ?? undefined)
+    },
+
     update: async (patch) => {
       const { apiKey, proxy, ...rest } = patch
       let next: Settings = { ...settings, ...rest }

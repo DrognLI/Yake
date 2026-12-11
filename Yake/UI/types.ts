@@ -1,6 +1,6 @@
 // 渲染进程使用的类型与全局桥声明。只引用类型，不引入主进程运行时代码。
 
-import type { AppInfo, BootstrapResult } from "../../setting/Yake-API/app/app.ts"
+import type { AppInfo, BootstrapResult, SessionListEntry } from "../../setting/Yake-API/app/app.ts"
 import type { AppEvent, IpcErr, IpcOk } from "../../setting/Yake-API/ipc/ipc.ts"
 import type { SessionSnapshot, UiMessage } from "../../setting/Yake-API/session/session.ts"
 import type { ProxyStatus } from "../../setting/Yake-API/proxy-check/proxy-check.ts"
@@ -10,12 +10,16 @@ export type YakeBridge = {
   prompt: (text: string) => Promise<IpcOk | IpcErr>
   stop: () => Promise<IpcOk>
   reset: () => Promise<IpcOk>
-  session: () => Promise<SessionSnapshot>
+  session: () => Promise<{ session: SessionSnapshot; sessions: SessionListEntry[] }>
+  switchSession: (id: string) => Promise<IpcOk | IpcErr>
+  branchSession: (messageId: string) => Promise<IpcOk | IpcErr>
+  revertMessage: (messageId: string) => Promise<IpcOk | IpcErr>
   update: (patch: {
     model?: string
     provider?: string
     jailbreak?: boolean
     max_steps?: number
+    max_retries?: number
     apiKey?: string
     ui_view?: "blueprint" | "case" | "desk"
     proxy?: { enabled?: boolean; url?: string }
@@ -30,4 +34,4 @@ declare global {
   }
 }
 
-export type { AppEvent, AppInfo, UiMessage }
+export type { AppEvent, AppInfo, SessionListEntry, UiMessage }

@@ -48,11 +48,37 @@ async function start(): Promise<void> {
             const wait = Number(process.env.YAKE_SMOKE_WAIT ?? 800)
             await new Promise((resolve) => setTimeout(resolve, Number.isFinite(wait) ? wait : 800))
           }
+          if (process.env.YAKE_SMOKE_MENU) {
+            await window.webContents.executeJavaScript(`(() => {
+              const el = document.querySelector(".msg.user")
+              if (!el) return
+              el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 640, clientY: 320 }))
+            })()`)
+            await new Promise((resolve) => setTimeout(resolve, 500))
+          }
+          const smokeAction = process.env.YAKE_SMOKE_ACTION
+          if (smokeAction) {
+            await window.webContents.executeJavaScript(`(async () => {
+              const state = await window.yake.session()
+              const message = state.session.messages.find((entry) => entry.role === "user")
+              if (!message) return
+              if (${JSON.stringify(smokeAction)} === "branch") await window.yake.branchSession(message.id)
+              else await window.yake.revertMessage(message.id)
+            })()`)
+            await new Promise((resolve) => setTimeout(resolve, 900))
+          }
           if (process.env.YAKE_SMOKE_SETTINGS) {
             await window.webContents.executeJavaScript(
               `document.querySelector('.desk-settings, .case-settings, .bp-rail-item[title="设置"]')?.click()`,
             )
             await new Promise((resolve) => setTimeout(resolve, 400))
+            const tab = process.env.YAKE_SMOKE_SETTINGS_TAB
+            if (tab) {
+              await window.webContents.executeJavaScript(
+                `document.querySelector('.settings-nav-item[data-section=${JSON.stringify(tab)}]')?.click()`,
+              )
+              await new Promise((resolve) => setTimeout(resolve, 300))
+            }
           }
           const smokeView = process.env.YAKE_SMOKE_VIEW
           if (smokeView) {
