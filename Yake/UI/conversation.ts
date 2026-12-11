@@ -3,6 +3,7 @@
 
 import type { UiMessage } from "../../setting/Yake-API/session/session.ts"
 import type { AppEvent } from "./types.ts"
+import { renderMarkdown } from "./markdown.ts"
 
 export type ConversationOptions = {
   placeholder: string
@@ -38,6 +39,9 @@ type MessageNode = {
   root: HTMLElement
   content: HTMLElement
   createdAt: number
+  role: "user" | "assistant"
+  raw: string
+  renderTimer?: number
   reasoning?: HTMLDetailsElement
   reasoningText?: HTMLElement
   tools?: HTMLElement
@@ -110,7 +114,14 @@ export function createConversation(options: ConversationOptions): Conversation {
       body.className = "msg-body"
       root.append(body)
       thread.append(root)
-      return { root, content: body, createdAt: message.createdAt, toolNodes: new Map() }
+      return {
+        root,
+        content: body,
+        createdAt: message.createdAt,
+        role: "user",
+        raw: message.content,
+        toolNodes: new Map(),
+      }
     }
 
     const reasoning = document.createElement("details")
@@ -122,14 +133,24 @@ export function createConversation(options: ConversationOptions): Conversation {
     reasoning.append(summary, reasoningText)
 
     const content = document.createElement("div")
-    content.className = "msg-content"
+    content.className = "msg-content md"
 
     const tools = document.createElement("div")
     tools.className = "tools"
 
     root.append(reasoning, content, tools)
     thread.append(root)
-    return { root, content, createdAt: message.createdAt, reasoning, reasoningText, tools, toolNodes: new Map() }
+    return {
+      root,
+      content,
+      createdAt: message.createdAt,
+      role: "assistant",
+      raw: message.content,
+      reasoning,
+      reasoningText,
+      tools,
+      toolNodes: new Map(),
+    }
   }
 
   const createTool = (node: MessageNode, callId: string, name: string, input: string): ToolNode => {
@@ -171,6 +192,22 @@ export function createConversation(options: ConversationOptions): Conversation {
     const toolNode: ToolNode = { root, dot, status, time, output, outputDetails }
     node.toolNodes.set(callId, toolNode)
     return toolNode
+  }
+
+  const renderNode = (node: MessageNode) => {
+    if (node.renderTimer !== undefined) {
+      clearTimeout(node.renderTimer)
+      node.renderTimer = undefined
+    }
+    if (node.role === "assistant") renderMarkdown(node.content, node.raw)
+  }
+
+  const scheduleRender = (node: MessageNode) => {
+    if (node.renderTimer !== undefined) return
+    node.renderTimer = window.setTimeout(() => {
+      node.renderTimer = undefined
+      renderNode(node)
+    }, 80)
   }
 
   const autoGrow = () => {
@@ -289,7 +326,12 @@ export function createConversation(options: ConversationOptions): Conversation {
     clearEmpty()
     const existing = nodes.get(message.id)
     if (existing) {
-      if (message.content) existing.content.textContent = message.content
+      if (message.role === "assistant") {
+        existing.raw = message.content
+        renderNode(existing)
+      } else if (message.content) {
+        existing.content.textContent = message.content
+      }
       return
     }
     const node = createMessage(message)
@@ -297,7 +339,8 @@ export function createConversation(options: ConversationOptions): Conversation {
     if (message.role === "assistant") lastAssistant = node
 
     // 回放快照时补齐正文、思考与工具结果。
-    if (message.content) node.content.textContent = message.content
+    if (message.role === "user" && message.content) node.content.textContent = message.content
+    if (message.role === "assistant") renderNode(node)
     if (message.reasoning && node.reasoning && node.reasoningText) {
       node.reasoning.hidden = false
       node.reasoningText.textContent = message.reasoning
@@ -328,7 +371,8 @@ export function createConversation(options: ConversationOptions): Conversation {
           const node = nodes.get(event.messageId)
           if (node) {
             const stick = nearBottom(thread)
-            node.content.append(document.createTextNode(event.text))
+            node.raw += event.text
+            scheduleRender(node)
             scrollIfNeeded(stick)
           }
           return true
@@ -376,6 +420,9 @@ export function createConversation(options: ConversationOptions): Conversation {
           return true
         }
         case "reset": {
+          for (const node of nodes.values()) {
+            if (node.renderTimer !== undefined) clearTimeout(node.renderTimer)
+          }
           nodes.clear()
           lastAssistant = null
           thread.innerHTML = EMPTY(options.emptyTitle, options.emptyText)
@@ -393,7 +440,12 @@ export function createConversation(options: ConversationOptions): Conversation {
       refreshButtons()
       for (const node of nodes.values()) node.root.classList.remove("is-streaming")
       if (next && lastAssistant) lastAssistant.root.classList.add("is-streaming")
-      if (!next) input.focus()
+      if (!next) {
+        for (const node of nodes.values()) {
+          if (node.role === "assistant") renderNode(node)
+        }
+        input.focus()
+      }
     },
 
     setDraft(text) {
@@ -404,6 +456,9 @@ export function createConversation(options: ConversationOptions): Conversation {
     },
 
     reset() {
+      for (const node of nodes.values()) {
+        if (node.renderTimer !== undefined) clearTimeout(node.renderTimer)
+      }
       nodes.clear()
       lastAssistant = null
       thread.innerHTML = EMPTY(options.emptyTitle, options.emptyText)

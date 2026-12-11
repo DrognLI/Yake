@@ -16,6 +16,9 @@
     "postinstall": "node node_modules/esbuild/install.js && ELECTRON_MIRROR=https://mirrors.huaweicloud.com/electron/ ELECTRON_CUSTOM_DIR=45.7.0 node node_modules/electron/install.js"
   },
   "dependencies": {
+    "dompurify": "^3.5.1",
+    "highlight.js": "^11.12.0",
+    "marked": "^18.4.1",
     "undici": "^7.30.5"
   },
   "devDependencies": {

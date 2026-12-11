@@ -13,6 +13,15 @@ body[data-view="blueprint"] {
   --red: #ff8f86;
   --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
 
+  --syn-com: #6f93af;
+  --syn-key: #8fd3ff;
+  --syn-str: #8fe0b0;
+  --syn-num: #ffd479;
+  --syn-fn: #d3b0ff;
+  --syn-var: #ff9b92;
+  --syn-type: #9fe8ff;
+  --syn-meta: #a9c6de;
+
   background: #0a2238;
   color: #d9e8f7;
 }
