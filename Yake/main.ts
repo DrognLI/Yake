@@ -7,11 +7,23 @@ import { writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { createWindow } from "./UI/window.ts"
+import type { AppContainer } from "../setting/Yake-API/app/app.ts"
 import type { AppEvent } from "../setting/Yake-API/ipc/ipc.ts"
 
 const APP_DIR = path.dirname(fileURLToPath(import.meta.url))
 // 打包后 config 模块无法从 import.meta.url 反推项目根，入口先注入。
 process.env.YAKE_ROOT = path.resolve(APP_DIR, "..")
+
+function argValue(name: string): string | undefined {
+  const index = process.argv.indexOf(name)
+  if (index >= 0) return process.argv[index + 1]
+  const prefixed = process.argv.find((arg) => arg.startsWith(`${name}=`))
+  return prefixed?.slice(name.length + 1)
+}
+
+// 工作区：--workspace 参数 > YAKE_WORKSPACE 环境变量 > 当前目录。
+const workspace = argValue("--workspace") ?? process.env.YAKE_WORKSPACE ?? process.cwd()
+process.env.YAKE_WORKSPACE = path.resolve(workspace)
 
 // 部分网络环境下 IPv6 连接会超时，强制 IPv4 优先。
 dns.setDefaultResultOrder("ipv4first")
@@ -19,9 +31,7 @@ dns.setDefaultResultOrder("ipv4first")
 const SMOKE = process.argv.includes("--smoke")
 if (SMOKE) app.disableHardwareAcceleration()
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit()
-}
+let container: AppContainer | null = null
 
 function broadcast(event: AppEvent): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -33,7 +43,7 @@ async function start(): Promise<void> {
   const { bootstrap } = await import("../setting/Yake-API/app/app.ts")
   const { registerIpc } = await import("../setting/Yake-API/ipc/ipc.ts")
 
-  const container = await bootstrap((event) => broadcast(event))
+  container = await bootstrap((event) => broadcast(event))
   registerIpc(container, broadcast)
 
   const window = createWindow(APP_DIR)
@@ -118,11 +128,8 @@ app.whenReady().then(start).catch((error) => {
   app.quit()
 })
 
-app.on("second-instance", () => {
-  const [window] = BrowserWindow.getAllWindows()
-  if (!window) return
-  if (window.isMinimized()) window.restore()
-  window.focus()
+app.on("before-quit", () => {
+  void container?.flush()
 })
 
 app.on("window-all-closed", () => {

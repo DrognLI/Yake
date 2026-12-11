@@ -30,6 +30,14 @@ export function settingsFile(): string {
   return path.join(settingDir(), "settings.json")
 }
 
+/** 工作区优先级：启动参数/环境变量 > 设置文件 > 项目根。 */
+export function resolveWorkspace(settings: Settings): string {
+  const fromEnv = (process.env.YAKE_WORKSPACE ?? "").trim()
+  if (fromEnv) return path.resolve(fromEnv)
+  if (settings.workspace?.trim()) return path.resolve(rootDir(), settings.workspace)
+  return rootDir()
+}
+
 export class ConfigError extends Error {
   constructor(message: string) {
     super(message)
@@ -215,7 +223,7 @@ export async function buildRuntimeConfig(settings: Settings): Promise<RuntimeCon
   const apiKey = storedKey || envKey || staticKey
   const apiKeySource = storedKey ? "settings" : envKey ? "env" : staticKey ? "config" : "none"
 
-  const workspace = settings.workspace?.trim() ? path.resolve(rootDir(), settings.workspace) : rootDir()
+  const workspace = resolveWorkspace(settings)
   const proxyUrl = (settings.proxy?.url ?? "").trim()
   const proxy: ProxyConfig = { enabled: Boolean(settings.proxy?.enabled && proxyUrl), url: proxyUrl }
 

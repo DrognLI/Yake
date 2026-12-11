@@ -102,6 +102,9 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
             .Yake/session：session会话
             .Yake/text： 测试文件
 
+        实现：bin/yake 为全局命令（script/install-cli.sh 安装到 ~/.local/bin）；
+              .Yake/session 每个会话一个 JSON，启动加载、事件防抖落盘、退出 flush。
+
 
         
 

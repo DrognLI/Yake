@@ -5,6 +5,7 @@ import {
   ConfigError,
   buildRuntimeConfig,
   loadSettings,
+  resolveWorkspace,
   saveSettings,
   type RuntimeConfig,
   type Settings,
@@ -24,6 +25,7 @@ import { buildSystemMessages } from "../prompt/prompt.ts"
 import { listJailbreakDocs, loadJailbreak, type JailbreakDoc, type LoadedJailbreak } from "../jailbreak/jailbreak.ts"
 import { writeFileTool } from "../write-file/write-file.ts"
 import { webSearchTool } from "../web-search/web-search.ts"
+import { createSessionStore } from "../session-store/session-store.ts"
 
 export type SessionListEntry = {
   id: string
@@ -87,6 +89,7 @@ export type AppContainer = {
   switchSession: (id: string) => void
   branchSession: (messageId: string) => void
   revertMessage: (messageId: string) => void
+  flush: () => Promise<void>
 }
 
 export type BootstrapResult = {
@@ -101,6 +104,9 @@ function describeError(error: unknown): string {
 
 export async function bootstrap(publish: (event: ServerEvent) => void): Promise<AppContainer> {
   let settings = await loadSettings()
+  const workspace = resolveWorkspace(settings)
+  const store = createSessionStore(workspace)
+  await store.init()
   let runtime: RuntimeConfig | null = null
   let provider: Provider | null = null
   let configError: string | null = null
@@ -123,13 +129,33 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     return active
   }
 
-  function makeSession(seed?: { messages: UiMessage[]; title?: string }): Session {
-    let self: Session
-    const session = new Session((event) => {
-      if (active === self) publish(event)
+  function saveSession(session: Session): void {
+    store.save({
+      version: 1,
+      id: session.id,
+      title: session.title,
+      createdAt: session.createdAt,
+      updatedAt: session.updatedAt,
+      messages: session.messages,
     })
+  }
+
+  function makeSession(seed?: {
+    id?: string
+    createdAt?: number
+    messages?: UiMessage[]
+    title?: string
+  }): Session {
+    let self: Session
+    const session = new Session(
+      (event) => {
+        if (active === self) publish(event)
+        saveSession(self)
+      },
+      { id: seed?.id, createdAt: seed?.createdAt },
+    )
     self = session
-    if (seed) session.restore(seed.messages, seed.title)
+    if (seed?.messages) session.restore(seed.messages, seed.title)
     sessions.unshift(session)
     return session
   }
@@ -166,7 +192,18 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
 
   const registry = new ToolRegistry().register(writeFileTool).register(webSearchTool)
 
-  active = makeSession()
+  const stored = await store.load()
+  for (const data of stored) {
+    const session = makeSession({
+      id: data.id,
+      createdAt: data.createdAt,
+      messages: data.messages,
+      title: data.title,
+    })
+    session.updatedAt = data.updatedAt
+  }
+  sessions.sort((a, b) => b.updatedAt - a.updatedAt)
+  active = sessions[0] ?? makeSession()
 
   const agent = new AgentLoop({
     getSession: current,
@@ -255,12 +292,14 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       }
       halt()
       active = makeSession({ messages: prefix, title: `${source.title} · 分支` })
+      saveSession(active)
       publishSession()
     },
 
     revertMessage: (messageId) => {
       halt()
       const draft = current().revertTo(messageId)
+      saveSession(current())
       publishSession(draft ?? undefined)
     },
 
@@ -291,5 +330,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       const target = (url ?? "").trim() || runtime?.proxy.url || settings.proxy?.url || ""
       return checkProxy({ enabled: Boolean(target), url: target })
     },
+
+    flush: () => store.flush(),
   }
 }

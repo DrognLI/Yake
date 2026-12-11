@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# 全局启动命令：在任意目录运行 yake，把当前目录当作工作区。
+# 会话与测试文件写入 <workspace>/.Yake/。
+
+set -euo pipefail
+
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+BIN_DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+REPO="$(cd "$BIN_DIR/.." && pwd)"
+
+TARGET="${1:-$PWD}"
+if [ ! -d "$TARGET" ]; then
+  echo "yake: 目录不存在：$TARGET" >&2
+  exit 1
+fi
+WORKSPACE="$(cd "$TARGET" && pwd)"
+
+ELECTRON="${YAKE_ELECTRON:-$REPO/node_modules/.bin/electron}"
+if [ ! -x "$ELECTRON" ]; then
+  echo "yake: 未找到 Electron，请先在 $REPO 运行 npm install" >&2
+  exit 1
+fi
+
+mkdir -p "$WORKSPACE/.Yake/session" "$WORKSPACE/.Yake/text"
+
+export YAKE_ROOT="$REPO"
+export YAKE_WORKSPACE="$WORKSPACE"
+
+ARGS=("$REPO")
+if [ "${YAKE_SANDBOX:-0}" != "1" ]; then
+  ARGS+=("--no-sandbox")
+fi
+if [ "${YAKE_SMOKE:-0}" = "1" ]; then
+  ARGS+=("--smoke")
+fi
+
+LOG="$WORKSPACE/.Yake/yake.log"
+printf '[%s] launch %s\n' "$(date '+%F %T')" "$WORKSPACE" >>"$LOG"
+
+if command -v setsid >/dev/null 2>&1; then
+  setsid "$ELECTRON" "${ARGS[@]}" >>"$LOG" 2>&1 &
+else
+  nohup "$ELECTRON" "${ARGS[@]}" >>"$LOG" 2>&1 &
+fi
+
+echo "Yake 已启动 · workspace: $WORKSPACE"

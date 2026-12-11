@@ -40,9 +40,9 @@ export type SessionSnapshot = {
 }
 
 export class Session {
-  readonly id = randomUUID()
-  readonly createdAt = Date.now()
-  updatedAt = Date.now()
+  readonly id: string
+  readonly createdAt: number
+  updatedAt: number
   status: "idle" | "running" = "idle"
   title = "新会话"
   messages: UiMessage[] = []
@@ -52,7 +52,10 @@ export class Session {
   private readonly emitEvent: (event: SessionEvent) => void
   private readonly messageIndex = new Map<string, UiMessage>()
 
-  constructor(emit: (event: SessionEvent) => void) {
+  constructor(emit: (event: SessionEvent) => void, options: { id?: string; createdAt?: number } = {}) {
+    this.id = options.id ?? randomUUID()
+    this.createdAt = options.createdAt ?? Date.now()
+    this.updatedAt = this.createdAt
     this.emitEvent = (event) => {
       this.updatedAt = Date.now()
       emit(event)
