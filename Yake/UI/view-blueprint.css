@@ -73,6 +73,20 @@ body[data-view="blueprint"] {
   font-size: 10.5px;
 }
 
+.bp-session-delete {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: #0b2439;
+  color: #8fb4cf;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.bp-session-delete:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
 .bp-file {
   max-width: 32%;
   overflow: hidden;

@@ -43,7 +43,7 @@ npm run smoke      # xvfb 桌面冒烟，截图 /tmp/yake-smoke.png
 ## 结构
 
 - `Yake/main.ts`：Electron 入口，读取 `--workspace` / `YAKE_WORKSPACE`
-- `Yake/UI/`：三套可切换视图（档案 / 图纸 / 控制台）
+- `Yake/UI/`：两套可切换视图（控制台 / 图纸）
 - `setting/Yake-API/`：配置、模型协议、会话、工具、代理、会话存储
 - `setting/doc/`：约束文档与承接文档
 
@@ -55,7 +55,7 @@ npm run smoke      # xvfb 桌面冒烟，截图 /tmp/yake-smoke.png
 {
   "provider": "opencodego",
   "model": "deepseek-v4.1-flash",
-  "ui_view": "case",
+  "ui_view": "desk",
   "max_steps": 16,
   "max_retries": 1,
   "api_keys": { "opencodego": "..." },

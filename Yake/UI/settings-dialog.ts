@@ -9,7 +9,7 @@ export type SettingsPatch = {
   max_steps?: number
   max_retries?: number
   apiKey?: string
-  ui_view?: "blueprint" | "case" | "desk"
+  ui_view?: "blueprint" | "desk"
   proxy?: { enabled?: boolean; url?: string }
 }
 
@@ -76,9 +76,8 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
           <section class="settings-panel" data-panel="ui">
             <div class="group-title">界面视图</div>
             <select class="settings-view">
-              <option value="case">档案 · 文档式</option>
-              <option value="blueprint">图纸 · 工程式</option>
               <option value="desk">控制台 · 对话 + 证据栏</option>
+              <option value="blueprint">图纸 · 工程式</option>
             </select>
             <div class="key-meta">切换即时生效，不影响会话、模型与工具。</div>
           </section>

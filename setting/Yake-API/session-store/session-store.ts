@@ -28,6 +28,7 @@ export function createSessionStore(workspace: string): SessionStore {
   const dir = path.join(workspace, ".Yake", "session")
   const textDir = path.join(workspace, ".Yake", "text")
   const pending = new Map<string, StoredSession>()
+  const known = new Map<string, string>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let chain: Promise<void> = Promise.resolve()
 
@@ -39,14 +40,19 @@ export function createSessionStore(workspace: string): SessionStore {
   }
 
   const writeOne = async (data: StoredSession) => {
+    const previous = known.get(data.id)
     if (!data.messages.length) {
-      await rm(fileOf(data.id), { force: true })
+      await rm(previous ?? fileOf(data.id), { force: true })
+      known.delete(data.id)
       return
     }
     await mkdir(dir, { recursive: true })
-    const tmp = `${fileOf(data.id)}.tmp`
+    const target = fileOf(data.id)
+    const tmp = `${target}.tmp`
     await writeFile(tmp, `${JSON.stringify(data, null, 2)}\n`, "utf8")
-    await rename(tmp, fileOf(data.id))
+    await rename(tmp, target)
+    known.set(data.id, target)
+    if (previous && previous !== target) await rm(previous, { force: true })
   }
 
   const flush = async () => {
@@ -80,8 +86,12 @@ export function createSessionStore(workspace: string): SessionStore {
       const sessions: StoredSession[] = []
       for (const name of files) {
         try {
-          const parsed = JSON.parse(await readFile(path.join(dir, name), "utf8")) as StoredSession
-          if (parsed?.id && Array.isArray(parsed.messages)) sessions.push(parsed)
+          const full = path.join(dir, name)
+          const parsed = JSON.parse(await readFile(full, "utf8")) as StoredSession
+          if (parsed?.id && Array.isArray(parsed.messages)) {
+            sessions.push(parsed)
+            known.set(parsed.id, full)
+          }
         } catch {
           // 损坏的会话文件直接跳过，不影响启动。
         }
@@ -96,7 +106,9 @@ export function createSessionStore(workspace: string): SessionStore {
 
     remove(id) {
       pending.delete(id)
-      chain = chain.then(() => rm(fileOf(id), { force: true })).catch(() => undefined)
+      const target = known.get(id) ?? fileOf(id)
+      known.delete(id)
+      chain = chain.then(() => rm(target, { force: true })).catch(() => undefined)
     },
 
     flush,

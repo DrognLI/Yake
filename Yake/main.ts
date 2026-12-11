@@ -66,6 +66,13 @@ async function start(): Promise<void> {
             })()`)
             await new Promise((resolve) => setTimeout(resolve, 500))
           }
+          if (process.env.YAKE_SMOKE_DELETE) {
+            await window.webContents.executeJavaScript(`(async () => {
+              const state = await window.yake.session()
+              await window.yake.deleteSession(state.session.id)
+            })()`)
+            await new Promise((resolve) => setTimeout(resolve, 700))
+          }
           const smokeAction = process.env.YAKE_SMOKE_ACTION
           if (smokeAction) {
             await window.webContents.executeJavaScript(`(async () => {

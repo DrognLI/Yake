@@ -10,6 +10,7 @@ const api = {
   reset: () => ipcRenderer.invoke("yake:reset"),
   session: () => ipcRenderer.invoke("yake:session"),
   switchSession: (id: string) => ipcRenderer.invoke("yake:session-switch", id),
+  deleteSession: (id: string) => ipcRenderer.invoke("yake:session-delete", id),
   branchSession: (messageId: string) => ipcRenderer.invoke("yake:session-branch", messageId),
   revertMessage: (messageId: string) => ipcRenderer.invoke("yake:session-revert", messageId),
   update: (patch: Record<string, unknown>) => ipcRenderer.invoke("yake:update", patch),

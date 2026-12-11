@@ -3,7 +3,6 @@
 
 import { createSettingsDialog } from "./settings-dialog.ts"
 import { createBlueprintView } from "./view-blueprint.ts"
-import { createCaseView } from "./view-case.ts"
 import { createDeskView } from "./view-desk.ts"
 import type { AppInfo, AppEvent, SessionListEntry } from "./types.ts"
 import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
@@ -75,6 +74,9 @@ const actions: ViewActions = {
   switchSession: (id) => {
     void window.yake.switchSession(id)
   },
+  deleteSession: (id) => {
+    void window.yake.deleteSession(id)
+  },
   branch: (messageId) => {
     void window.yake.branchSession(messageId)
   },
@@ -85,8 +87,7 @@ const actions: ViewActions = {
 
 function createView(name: string): UiView {
   if (name === "blueprint") return createBlueprintView({ root: root!, actions })
-  if (name === "desk") return createDeskView({ root: root!, actions })
-  return createCaseView({ root: root!, actions })
+  return createDeskView({ root: root!, actions })
 }
 
 function applyInfo(info: AppInfo, state?: SessionState): void {

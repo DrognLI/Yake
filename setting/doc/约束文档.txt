@@ -19,16 +19,15 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                                     bridge.ts           preload 桥（contextBridge）
                                     app.ts              渲染进程引导：视图挂载与事件分发
                                     view.ts             视图接口（mount / updateInfo / event / focus）
-                                    conversation.ts     会话引擎：消息流、思考、工具卡、输入区
-                                    view-case.ts        视图：档案（文档式）
-                                    view-case.css       档案视图样式
+                                    conversation.ts     会话引擎：消息流、思考、工具卡、输入区、Markdown
+                                    markdown.ts         Markdown 渲染 + 代码高亮
                                     view-blueprint.ts   视图：图纸（工程式）
                                     view-blueprint.css  图纸视图样式
                                     view-desk.ts        视图：控制台（对话 + 工具/信息栏）
                                     view-desk.css       控制台视图样式
                                     settings-dialog.ts  设置弹窗：密钥、代理、界面、模型、破甲、最大步数
 
-                              视图切换：settings.json 的 "ui_view"（case / blueprint / desk），
+                              视图切换：settings.json 的 "ui_view"（desk / blueprint），
                               设置面板“界面”即时切换，只换渲染层，不影响会话、模型与工具。
 
 
@@ -74,7 +73,7 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
 
                               【设置项】setting/settings.json
                                     provider / model / jailbreak / max_steps / max_retries（0-5，模型请求重试次数）
-                                    ui_view: "case" | "blueprint" | "desk"   界面视图，默认 case
+                                    ui_view: "desk" | "blueprint"   界面视图，默认 desk
                                     api_keys: { "<provider.id>": "<key>" }   密钥持久化，优先级高于环境变量
                                     proxy: { "enabled": bool, "url": "http://127.0.0.1:7890" }
                               密钥来源：settings.api_keys > 环境变量 api_key_env > dafault-config 的 api_key；

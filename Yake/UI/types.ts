@@ -12,6 +12,7 @@ export type YakeBridge = {
   reset: () => Promise<IpcOk>
   session: () => Promise<{ session: SessionSnapshot; sessions: SessionListEntry[] }>
   switchSession: (id: string) => Promise<IpcOk | IpcErr>
+  deleteSession: (id: string) => Promise<IpcOk | IpcErr>
   branchSession: (messageId: string) => Promise<IpcOk | IpcErr>
   revertMessage: (messageId: string) => Promise<IpcOk | IpcErr>
   update: (patch: {
@@ -21,7 +22,7 @@ export type YakeBridge = {
     max_steps?: number
     max_retries?: number
     apiKey?: string
-    ui_view?: "blueprint" | "case" | "desk"
+    ui_view?: "blueprint" | "desk"
     proxy?: { enabled?: boolean; url?: string }
   }) => Promise<IpcOk<{ info: AppInfo }> | IpcErr>
   testProxy: (url?: string) => Promise<{ ok: true; status: ProxyStatus } | IpcErr>

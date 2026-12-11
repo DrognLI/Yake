@@ -15,6 +15,7 @@ export const IPC = {
   proxyTest: "yake:proxy-test",
   session: "yake:session",
   sessionSwitch: "yake:session-switch",
+  sessionDelete: "yake:session-delete",
   sessionBranch: "yake:session-branch",
   sessionRevert: "yake:session-revert",
 } as const
@@ -36,7 +37,7 @@ function sanitizePatch(value: unknown): SettingsPatch {
   if (typeof patch.max_retries === "number" && Number.isFinite(patch.max_retries) && patch.max_retries >= 0) {
     next.max_retries = Math.min(5, Math.floor(patch.max_retries))
   }
-  if (patch.ui_view === "blueprint" || patch.ui_view === "case" || patch.ui_view === "desk") {
+  if (patch.ui_view === "blueprint" || patch.ui_view === "desk") {
     next.ui_view = patch.ui_view
   }
   if (patch.proxy && typeof patch.proxy === "object") {
@@ -83,6 +84,12 @@ export function registerIpc(container: AppContainer, publish: (event: AppEvent) 
   ipcMain.handle(IPC.sessionSwitch, (_event, id: unknown): IpcOk | IpcErr => {
     if (typeof id !== "string" || !id) return { ok: false, error: "会话 ID 无效" }
     container.switchSession(id)
+    return { ok: true }
+  })
+
+  ipcMain.handle(IPC.sessionDelete, (_event, id: unknown): IpcOk | IpcErr => {
+    if (typeof id !== "string" || !id) return { ok: false, error: "会话 ID 无效" }
+    container.deleteSession(id)
     return { ok: true }
   })
 

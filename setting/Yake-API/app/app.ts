@@ -58,7 +58,7 @@ export type AppInfo = {
   keySource: "settings" | "env" | "config" | "none"
   keyPreview: string
   proxy: ProxyConfig
-  ui: { view: "blueprint" | "case" | "desk" }
+  ui: { view: "blueprint" | "desk" }
   tools: string[]
   jailbreak: {
     enabled: boolean
@@ -87,6 +87,7 @@ export type AppContainer = {
   sessionState: () => { session: SessionSnapshot; sessions: SessionListEntry[] }
   reset: () => void
   switchSession: (id: string) => void
+  deleteSession: (id: string) => void
   branchSession: (messageId: string) => void
   revertMessage: (messageId: string) => void
   flush: () => Promise<void>
@@ -247,7 +248,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       keySource: runtime?.apiKeySource ?? "none",
       keyPreview: runtime?.apiKey ? runtime.apiKey.slice(-4) : "",
       proxy: runtime?.proxy ?? normalizeProxy(settings.proxy),
-      ui: { view: settings.ui_view ?? "case" },
+      ui: { view: settings.ui_view === "blueprint" ? "blueprint" : "desk" },
       tools: registry.names(),
       jailbreak: {
         enabled: settings.jailbreak === true,
@@ -280,6 +281,23 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       if (!target || target === active) return
       halt()
       active = target
+      publishSession()
+    },
+
+    deleteSession: (id) => {
+      const index = sessions.findIndex((session) => session.id === id)
+      if (index < 0) return
+      const target = sessions[index]
+      if (active === target) halt()
+      sessions.splice(index, 1)
+      store.remove(id)
+
+      if (!sessions.length) {
+        active = makeSession()
+      } else if (active === target) {
+        sessions.sort((a, b) => b.updatedAt - a.updatedAt)
+        active = sessions[0]
+      }
       publishSession()
     },
 

@@ -16,6 +16,7 @@ export function createDeskView(context: ViewContext): UiView {
         <div class="desk-crumb">工作台</div>
         <select class="desk-session" title="切换会话"></select>
         <button class="desk-new" type="button">＋ 新会话</button>
+        <button class="desk-delete" type="button" title="删除当前会话">删除</button>
         <div class="desk-search" title="搜索暂未接入">搜索会话、文件、证据 <kbd>⌘K</kbd></div>
         <div class="desk-sp"></div>
         <button class="desk-chip" type="button"></button>
@@ -255,6 +256,11 @@ export function createDeskView(context: ViewContext): UiView {
 
   chipEl.addEventListener("click", actions.openSettings)
   root.querySelector<HTMLButtonElement>(".desk-new")!.addEventListener("click", actions.reset)
+  root.querySelector<HTMLButtonElement>(".desk-delete")!.addEventListener("click", () => {
+    if (!activeId) return
+    if (!window.confirm("删除当前会话？此操作不可撤销。")) return
+    actions.deleteSession(activeId)
+  })
   root.querySelector<HTMLButtonElement>(".desk-settings")!.addEventListener("click", actions.openSettings)
 
   return view

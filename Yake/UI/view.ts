@@ -11,6 +11,7 @@ export type ViewActions = {
   setModel: (modelId: string) => void
   openSettings: () => void
   switchSession: (id: string) => void
+  deleteSession: (id: string) => void
   branch: (messageId: string) => void
   revert: (messageId: string) => void
 }

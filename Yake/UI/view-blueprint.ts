@@ -15,6 +15,7 @@ export function createBlueprintView(context: ViewContext): UiView {
         <div class="bp-brand"><b>YAKE</b> / 图纸</div>
         <div class="bp-crumb"></div>
         <select class="bp-session" title="切换会话"></select>
+        <button class="bp-session-delete" type="button" title="删除当前会话">删</button>
         <div class="bp-file"></div>
         <div class="bp-top-meta"></div>
       </header>
@@ -222,6 +223,11 @@ export function createBlueprintView(context: ViewContext): UiView {
   })
 
   root.querySelector<HTMLButtonElement>(".bp-new")?.addEventListener("click", actions.reset)
+  root.querySelector<HTMLButtonElement>(".bp-session-delete")?.addEventListener("click", () => {
+    if (!activeId) return
+    if (!window.confirm("删除当前会话？此操作不可撤销。")) return
+    actions.deleteSession(activeId)
+  })
   root.querySelector<HTMLButtonElement>('.bp-rail-item[title="设置"]')?.addEventListener("click", actions.openSettings)
   root.querySelector<HTMLButtonElement>('.bp-rail-item[title="会话"]')?.addEventListener("click", () => conversation.focus())
 
