@@ -84,14 +84,20 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               【说明】setting/Yake-Tool 为空目录，未使用；按本文档统一使用 setting/Yake-API
 
 
-            setting/Yake-Tool：
+            setting/Yake-Tool：用于存放一些外置工具,比如mcp与skill
+
+
 功能文档设计与约束：
                     原则：先去网上或git 找参考项目,然后再写相应的工具,并跑相应的案例,案例由我来提供
-                    setting/doc/功能文档/01-接口与加密解密探测 ：
+                    setting/doc/功能文档/01-接口与加密解密探测 ：让Agent 的通过一系列工具定位到用户目标数据所在的接口,并把接口(XHR) 所涉及到的js文件拉到本地,进行以便动态或静态分析
 
-工作区：现在设置一个全局命令,可以在任何文件夹中 输入yake  打开智能体 并把那个文件夹当做工作区 
+
+
+工作区：现在设置一个全局命令,可以在任何文件夹中 输入 yake  打开智能体 并把那个文件夹当做工作区 
         原则：
         .Yake:这是一个在工作区内默认建立的一个文件夹,用于存放一些信息与测试文件等等
-            session会话
+            .Yake/session：session会话
+            .Yake/text： 测试文件
+
         
 
