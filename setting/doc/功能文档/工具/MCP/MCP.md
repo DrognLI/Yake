@@ -83,7 +83,7 @@ pip install --user "mcp>=1.29,<2" esprima -i https://mirrors.aliyun.com/pypi/sim
 配置里：
 
 ```
-command: python3
+command: /usr/bin/python3
 args: ["-m", "camoufox_reverse_mcp"]
 env.PYTHONPATH: /home/kali/桌面/Yake/setting/Yake-Tool/MCPS/camoufox-reverse/src
 env.CAMOUFOX_EXECUTABLE_PATH: /home/kali/指纹浏览器/Camoufox/camoufox
