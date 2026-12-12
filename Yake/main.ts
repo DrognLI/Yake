@@ -58,6 +58,17 @@ async function start(): Promise<void> {
             const wait = Number(process.env.YAKE_SMOKE_WAIT ?? 800)
             await new Promise((resolve) => setTimeout(resolve, Number.isFinite(wait) ? wait : 800))
           }
+          if (process.env.YAKE_SMOKE_EXPAND_RAIL) {
+            await window.webContents.executeJavaScript(`document.querySelector(".dr-expand")?.click()`)
+            await new Promise((resolve) => setTimeout(resolve, 200))
+          }
+          const smokeTab = process.env.YAKE_SMOKE_TAB
+          if (smokeTab) {
+            await window.webContents.executeJavaScript(
+              `document.querySelector('.desk-tab[data-tab=${JSON.stringify(smokeTab)}]')?.click()`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 200))
+          }
           if (process.env.YAKE_SMOKE_EVIDENCE_EXPAND) {
             await window.webContents.executeJavaScript(
               `document.querySelectorAll(".de-group-head").forEach((node) => node.click())`,
@@ -162,6 +173,7 @@ app.whenReady().then(start).catch((error) => {
 
 app.on("before-quit", () => {
   void container?.flush()
+  void container?.dispose()
 })
 
 app.on("window-all-closed", () => {

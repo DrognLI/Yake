@@ -1,12 +1,15 @@
 // 应用装配：配置、模型、会话、工具、Agent 循环。
 // 会话可多开：新会话、切换、从消息分支、撤回消息都在这里。
 
+import path from "node:path"
 import {
   ConfigError,
   buildRuntimeConfig,
   loadSettings,
   resolveWorkspace,
+  rootDir,
   saveSettings,
+  settingDir,
   type RuntimeConfig,
   type Settings,
 } from "../config/config.ts"
@@ -29,6 +32,13 @@ import { createSessionStore } from "../session-store/session-store.ts"
 import { createEvidenceStore, type EvidenceFile } from "../evidence/evidence.ts"
 import { captureSiteTool } from "../capture/capture.ts"
 import { evidenceWriteTool } from "../evidence-write/evidence-write.ts"
+import { startMcpServers, type McpServerStatus } from "../mcp/mcp.ts"
+import { shellTool } from "../shell/shell.ts"
+import { readFileTool } from "../read-file/read-file.ts"
+import { editFileTool } from "../edit-file/edit-file.ts"
+import { globFileTool } from "../glob-file/glob-file.ts"
+import { grepFileTool } from "../grep-file/grep-file.ts"
+import { listSkills, type SkillInfo } from "../skill/skill.ts"
 
 export type SessionListEntry = {
   id: string
@@ -65,6 +75,8 @@ export type AppInfo = {
   proxy: ProxyConfig
   ui: { view: "blueprint" | "desk" }
   tools: string[]
+  mcp: McpServerStatus[]
+  skills: SkillInfo[]
   jailbreak: {
     enabled: boolean
     injected: boolean
@@ -97,6 +109,7 @@ export type AppContainer = {
   branchSession: (messageId: string) => void
   revertMessage: (messageId: string) => void
   flush: () => Promise<void>
+  dispose: () => Promise<void>
 }
 
 export type BootstrapResult = {
@@ -118,6 +131,15 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
   const evidence = createEvidenceStore(workspace)
   await evidence.load()
   evidence.subscribe((data) => publish({ type: "evidence", evidence: data }))
+
+  const skills = await listSkills().catch(() => [])
+  const mcp = await startMcpServers({
+    root: rootDir(),
+    configPath: path.join(settingDir(), "Yake-Tool", "MCPS", "config.json"),
+  })
+  for (const entry of mcp.status) {
+    console.log(`[mcp] ${entry.id}: ${entry.ok ? `${entry.tools} tools` : entry.error}`)
+  }
   let runtime: RuntimeConfig | null = null
   let provider: Provider | null = null
   let configError: string | null = null
@@ -203,9 +225,15 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
 
   const registry = new ToolRegistry()
     .register(writeFileTool)
+    .register(readFileTool)
+    .register(editFileTool)
+    .register(globFileTool)
+    .register(grepFileTool)
+    .register(shellTool)
     .register(webSearchTool)
     .register(captureSiteTool)
     .register(evidenceWriteTool)
+  for (const tool of mcp.tools) registry.register(tool)
 
   const stored = await store.load()
   for (const data of stored) {
@@ -265,6 +293,8 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       proxy: runtime?.proxy ?? normalizeProxy(settings.proxy),
       ui: { view: settings.ui_view === "blueprint" ? "blueprint" : "desk" },
       tools: registry.names(),
+      mcp: mcp.status,
+      skills,
       jailbreak: {
         enabled: settings.jailbreak === true,
         injected: Boolean(jailbreak),
@@ -367,5 +397,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     },
 
     flush: () => store.flush(),
+
+    dispose: () => mcp.stop(),
   }
 }

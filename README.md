@@ -47,6 +47,19 @@ npm run smoke      # xvfb 桌面冒烟，截图 /tmp/yake-smoke.png
 - `setting/Yake-API/`：配置、模型协议、会话、工具、代理、会话存储
 - `setting/doc/`：约束文档与承接文档
 
+## MCP
+
+外置工具配置在 `setting/Yake-Tool/MCPS/config.json`。应用启动时会按配置拉起 stdio MCP 服务，把工具注册为 `<server>__<tool>`。
+
+已配置 Camoufox 反检测浏览器（`camoufox-reverse-mcp`）：
+
+```bash
+cd setting/Yake-Tool/MCPS
+python3 -m venv .venv
+.venv/bin/pip install -e ./camoufox-reverse
+.venv/bin/python -m camoufox fetch      # 首次下载浏览器，约 1.3GB
+```
+
 ## 配置
 
 `setting/settings.json`（不入库）：
