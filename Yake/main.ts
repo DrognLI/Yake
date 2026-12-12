@@ -104,6 +104,12 @@ async function start(): Promise<void> {
             )
             await new Promise((resolve) => setTimeout(resolve, 300))
           }
+          if (process.env.YAKE_SMOKE_FIELD_EXPAND) {
+            await window.webContents.executeJavaScript(
+              `document.querySelector(".de-field.expandable")?.click()`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 300))
+          }
           if (process.env.YAKE_SMOKE_EVIDENCE_TIP) {
             await window.webContents.executeJavaScript(
               `document.querySelector(".de-val[data-full]")?.dispatchEvent(new MouseEvent("mouseenter"))`,

@@ -1291,3 +1291,66 @@ body[data-view="desk"] {
 .desk-mcp-tools[open] summary::before {
   content: "▾";
 }
+
+/* 字段详情 */
+.de-field.expandable {
+  cursor: pointer;
+}
+
+.de-field .de-chev {
+  width: 10px;
+  flex: none;
+  color: #8b949e;
+  font-size: 9px;
+}
+
+.de-field-detail {
+  margin: 0 6px 4px 24px;
+  padding: 6px 8px;
+  border-left: 2px solid #dbe1e7;
+  border-radius: 0 4px 4px 0;
+  background: #f8fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.de-detail-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10.5px;
+}
+
+.de-detail-label {
+  flex: none;
+  width: 32px;
+  color: #8b949e;
+}
+
+.de-detail-value {
+  color: #33404c;
+  font-family: var(--mono);
+  word-break: break-all;
+}
+
+.de-search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.de-search-chip {
+  padding: 1px 6px;
+  border: 1px solid #d8dde3;
+  border-radius: 4px;
+  background: #fff;
+  color: #3d4852;
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+
+.de-search-chip:hover {
+  border-color: #0a63c9;
+  color: #0a63c9;
+}

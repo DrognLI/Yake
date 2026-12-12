@@ -15,6 +15,12 @@ export type EvidenceFieldInput = {
   tags?: string[]
   status?: EvidenceStatus
   source?: string
+  /** 生成该参数的文件路径 */
+  file?: string
+  /** 大致行号 */
+  line?: number
+  /** 在文件中搜索这些词可定位生成位置 */
+  search?: string[]
 }
 
 export type EvidenceField = {
@@ -24,6 +30,9 @@ export type EvidenceField = {
   tags: string[]
   status: EvidenceStatus
   source?: string
+  file?: string
+  line?: number
+  search?: string[]
 }
 
 export type EvidenceGroup = {
@@ -105,7 +114,21 @@ function normalizeFile(raw: unknown): EvidenceFile {
   return {
     version: 1,
     updatedAt: typeof record.updatedAt === "number" ? record.updatedAt : Date.now(),
-    apis: apis.filter((api) => api && typeof api.id === "string" && Array.isArray(api.groups)),
+    apis: apis
+      .filter((api) => api && typeof api.id === "string" && Array.isArray(api.groups))
+      .map((api) => ({
+        ...api,
+        status: api.status ?? "todo",
+        groups: api.groups.map((group) => ({
+          ...group,
+          fields: (group.fields ?? []).map((field) => ({
+            ...field,
+            value: field.value ?? "",
+            tags: field.tags ?? [],
+            status: field.status ?? "todo",
+          })),
+        })),
+      })),
   }
 }
 
@@ -117,6 +140,9 @@ function mergeField(existing: EvidenceField | undefined, input: EvidenceFieldInp
     tags: input.tags ? [...new Set([...(existing?.tags ?? []), ...input.tags])] : (existing?.tags ?? []),
     status: input.status ?? existing?.status ?? "todo",
     source: input.source ?? existing?.source,
+    file: input.file ?? existing?.file,
+    line: input.line ?? existing?.line,
+    search: input.search ?? existing?.search,
   }
 }
 

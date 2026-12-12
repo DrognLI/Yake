@@ -46,6 +46,9 @@ function readInput(input: unknown): WriteInput {
       tags: Array.isArray(field.tags) ? field.tags.filter((tag): tag is string => typeof tag === "string") : undefined,
       status: STATUS.includes(field.status as EvidenceStatus) ? (field.status as EvidenceStatus) : undefined,
       source: typeof field.source === "string" ? field.source : undefined,
+      file: typeof field.file === "string" ? field.file : undefined,
+      line: typeof field.line === "number" ? Math.floor(field.line) : undefined,
+      search: Array.isArray(field.search) ? field.search.filter((item): item is string => typeof item === "string") : undefined,
     }
   })
 
@@ -69,7 +72,7 @@ function readInput(input: unknown): WriteInput {
 export const evidenceWriteTool: ToolDefinition = {
   name: "evidence_write",
   description:
-    "Write or update evidence for an API in .Yake/evidence.json: fields under headers/cookie/data/other, with type, tags (e.g. 需逆向/已定位/待验证/加密/签名/时间戳/设备指纹/业务参数), status and source. Use after locating or analyzing parameters.",
+    "Write or update evidence for an API in .Yake/evidence.json: fields under headers/cookie/data/other, with type, tags (e.g. 需逆向/已定位/待验证/加密/签名/时间戳/设备指纹/业务参数), status, source, plus file/line/search describing where the parameter is generated. Use after locating or analyzing parameters.",
   parameters: {
     type: "object",
     properties: {
@@ -102,6 +105,9 @@ export const evidenceWriteTool: ToolDefinition = {
             tags: { type: "array", items: { type: "string" } },
             status: { type: "string", enum: ["todo", "located", "verified"] },
             source: { type: "string", description: "证据来源：文件/函数/偏移" },
+            file: { type: "string", description: "生成该参数的文件路径" },
+            line: { type: "number", description: "该参数在文件中的大致行号" },
+            search: { type: "array", items: { type: "string" }, description: "在文件中搜索可定位生成位置的关键词" },
           },
           required: ["key"],
         },

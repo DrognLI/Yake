@@ -345,8 +345,18 @@ export function createDeskView(context: ViewContext): UiView {
 
   const fieldCount = (api: EvidenceApi) => api.groups.reduce((sum, group) => sum + group.fields.length, 0)
 
-  const renderField = (api: EvidenceApi, field: EvidenceApi["groups"][number]["fields"][number]) => {
-    const row = element("div", "de-field")
+  const renderField = (
+    api: EvidenceApi,
+    group: EvidenceGroup,
+    field: EvidenceApi["groups"][number]["fields"][number],
+  ) => {
+    const fieldKey = `field:${api.id}:${group.kind}:${field.key}`
+    const expandable = Boolean(field.file || field.line !== undefined || field.search?.length)
+    const open = expandable && isOpen(fieldKey, false)
+
+    const wrap = element("div", "de-field-wrap")
+    const row = element("div", `de-field${expandable ? " expandable" : ""}`)
+    const chevron = element("span", "de-chev", expandable ? (open ? "▾" : "▸") : "")
     const key = element("span", "de-key", field.key)
     const value = field.value ?? ""
     const shown = value.length > 48 ? `${value.slice(0, 48)}…` : value || "—"
@@ -361,10 +371,46 @@ export function createDeskView(context: ViewContext): UiView {
     }
     const dot = element("span", `de-dot ${field.status}`)
     const tags = element("span", "de-tags")
-    for (const tag of field.tags) tags.append(element("span", `de-tag ${TAG_CLASS(tag)}`, tag))
-    row.append(key, val, tags, dot)
+    for (const tag of field.tags ?? []) tags.append(element("span", `de-tag ${TAG_CLASS(tag)}`, tag))
+    row.append(chevron, key, val, tags, dot)
     row.addEventListener("dblclick", () => void navigator.clipboard.writeText(`${field.key}=${value}`))
-    return row
+    if (expandable) row.addEventListener("click", () => toggle(fieldKey, false))
+    wrap.append(row)
+
+    if (open) {
+      const detail = element("div", "de-field-detail")
+      if (field.file) {
+        const line = element("div", "de-detail-row")
+        const valueEl = element("span", "de-detail-value", field.file)
+        valueEl.title = "双击复制路径"
+        valueEl.addEventListener("dblclick", () => void navigator.clipboard.writeText(field.file ?? ""))
+        line.append(element("span", "de-detail-label", "文件"), valueEl)
+        detail.append(line)
+      }
+      if (field.line !== undefined) {
+        const line = element("div", "de-detail-row")
+        line.append(element("span", "de-detail-label", "行号"), element("span", "de-detail-value", `~${field.line}`))
+        detail.append(line)
+      }
+      if (field.search?.length) {
+        const line = element("div", "de-detail-row")
+        const chips = element("span", "de-search-chips")
+        for (const term of field.search) {
+          const chip = element("button", "de-search-chip", term) as HTMLButtonElement
+          chip.type = "button"
+          chip.title = "点击复制搜索词"
+          chip.addEventListener("click", (event) => {
+            event.stopPropagation()
+            void navigator.clipboard.writeText(term)
+          })
+          chips.append(chip)
+        }
+        line.append(element("span", "de-detail-label", "搜索"), chips)
+        detail.append(line)
+      }
+      wrap.append(detail)
+    }
+    return wrap
   }
 
   const renderGroup = (api: EvidenceApi, group: EvidenceGroup) => {
@@ -381,7 +427,7 @@ export function createDeskView(context: ViewContext): UiView {
     box.append(head)
     if (open) {
       const fields = element("div", "de-fields")
-      for (const field of group.fields) fields.append(renderField(api, field))
+      for (const field of group.fields) fields.append(renderField(api, group, field))
       box.append(fields)
     }
     return box
