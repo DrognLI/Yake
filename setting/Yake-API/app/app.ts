@@ -29,7 +29,7 @@ import { listJailbreakDocs, loadJailbreak, type JailbreakDoc, type LoadedJailbre
 import { writeFileTool } from "../write-file/write-file.ts"
 import { webSearchTool } from "../web-search/web-search.ts"
 import { createSessionStore } from "../session-store/session-store.ts"
-import { createEvidenceStore, type EvidenceFile } from "../evidence/evidence.ts"
+import { createEvidenceStore, type EvidenceFile, type EvidenceStore } from "../evidence/evidence.ts"
 import { captureSiteTool } from "../capture/capture.ts"
 import { evidenceWriteTool } from "../evidence-write/evidence-write.ts"
 import { startMcpServers, type McpServerStatus } from "../mcp/mcp.ts"
@@ -51,10 +51,11 @@ export type SessionBroadcast = {
   type: "session"
   snapshot: SessionSnapshot
   sessions: SessionListEntry[]
+  evidence: EvidenceFile
   draft?: string
 }
 
-export type EvidenceBroadcast = { type: "evidence"; evidence: EvidenceFile }
+export type EvidenceBroadcast = { type: "evidence"; sessionId: string; evidence: EvidenceFile }
 
 export type ServerEvent = SessionEvent | SessionBroadcast | EvidenceBroadcast
 
@@ -129,9 +130,19 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
   const workspace = resolveWorkspace(settings)
   const store = createSessionStore(workspace)
   await store.init()
-  const evidence = createEvidenceStore(workspace)
-  await evidence.load()
-  evidence.subscribe((data) => publish({ type: "evidence", evidence: data }))
+  // 证据与会话绑定：每个会话一个 store，写入 .Yake/evidence/<sessionId>.json。
+  const evidenceStores = new Map<string, EvidenceStore>()
+  const evidenceLoading = new Map<string, Promise<EvidenceFile>>()
+
+  function ensureEvidence(sessionId: string): EvidenceStore {
+    const existing = evidenceStores.get(sessionId)
+    if (existing) return existing
+    const store = createEvidenceStore(workspace, sessionId)
+    evidenceStores.set(sessionId, store)
+    store.subscribe((data) => publish({ type: "evidence", sessionId, evidence: data }))
+    evidenceLoading.set(sessionId, store.load())
+    return store
+  }
 
   const skills = await listSkills().catch(() => [])
   let mcp = await startMcpServers({
@@ -191,12 +202,19 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     self = session
     if (seed?.messages) session.restore(seed.messages, seed.title)
     sessions.unshift(session)
+    ensureEvidence(session.id)
     return session
   }
 
   const publishSession = (draft?: string): void => {
     const session = current()
-    publish({ type: "session", snapshot: session.snapshot(), sessions: listSessions(), draft })
+    publish({
+      type: "session",
+      snapshot: session.snapshot(),
+      sessions: listSessions(),
+      evidence: ensureEvidence(session.id).snapshot(),
+      draft,
+    })
   }
 
   const halt = (): void => {
@@ -252,10 +270,11 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
   }
   sessions.sort((a, b) => b.updatedAt - a.updatedAt)
   active = sessions[0] ?? makeSession()
+  await Promise.all([...evidenceLoading.values()])
 
   const agent = new AgentLoop({
     getSession: current,
-    getEvidence: () => evidence,
+    getEvidence: (sessionId) => ensureEvidence(sessionId),
     registry,
     getRuntime: () => {
       if (!runtime) throw new ConfigError(configError ?? "模型配置不可用")
@@ -320,7 +339,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
 
     sessionState: () => ({ session: current().snapshot(), sessions: listSessions() }),
 
-    evidenceState: () => evidence.snapshot(),
+    evidenceState: () => ensureEvidence(current().id).snapshot(),
 
     reset: () => {
       halt()
@@ -343,6 +362,11 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       if (active === target) halt()
       sessions.splice(index, 1)
       store.remove(id)
+      const evidenceStore = evidenceStores.get(id)
+      if (evidenceStore) {
+        evidenceStores.delete(id)
+        void evidenceStore.remove()
+      }
 
       if (!sessions.length) {
         active = makeSession()
@@ -361,8 +385,10 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
         return
       }
       halt()
+      const sourceEvidence = ensureEvidence(source.id).snapshot()
       active = makeSession({ messages: prefix, title: `${source.title} · 分支` })
       saveSession(active)
+      void ensureEvidence(active.id).replace(sourceEvidence)
       publishSession()
     },
 

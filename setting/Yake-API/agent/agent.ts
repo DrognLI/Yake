@@ -9,7 +9,7 @@ import type { EvidenceStore } from "../evidence/evidence.ts"
 
 export type AgentDeps = {
   getSession: () => Session
-  getEvidence: () => EvidenceStore
+  getEvidence: (sessionId: string) => EvidenceStore
   registry: ToolRegistry
   getRuntime: () => RuntimeConfig
   getProvider: () => Provider
@@ -138,7 +138,7 @@ export class AgentLoop {
             workspace: runtime.workspace,
             sessionId: session.id,
             signal: controller.signal,
-            evidence: this.deps.getEvidence(),
+            evidence: this.deps.getEvidence(session.id),
           })
           session.toolEnd(messageId, call.id, result.ok ? "ok" : "error", result.output, result.durationMs)
           session.recordTool(call.id, call.function.name, result.output)

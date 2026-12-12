@@ -51,13 +51,13 @@ npm run smoke      # xvfb 桌面冒烟，截图 /tmp/yake-smoke.png
 
 外置工具配置在 `setting/Yake-Tool/MCPS/config.json`。应用启动时会按配置拉起 stdio MCP 服务，把工具注册为 `<server>__<tool>`。
 
-已配置 Camoufox 反检测浏览器（`camoufox-reverse-mcp`）：
+已配置 Camoufox 反检测浏览器（`camoufox-reverse-mcp`），直接使用系统 Python（不用 venv）：
 
 ```bash
 cd setting/Yake-Tool/MCPS
-python3 -m venv .venv
-.venv/bin/pip install -e ./camoufox-reverse
-.venv/bin/python -m camoufox fetch      # 首次下载浏览器，约 1.3GB
+pip install --user "mcp>=1.29,<2" esprima
+# 配置里 command=python3，env.PYTHONPATH 指向 camoufox-reverse/src
+# 没有浏览器时再执行：python3 -m camoufox fetch
 ```
 
 ## 配置

@@ -3,6 +3,7 @@
 import { createConversation } from "./conversation.ts"
 import type { SessionListEntry } from "./types.ts"
 import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
+import type { EvidenceFile } from "../../setting/Yake-API/evidence/evidence.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
 import type { UiView, ViewContext } from "./view.ts"
 
@@ -152,6 +153,27 @@ export function createBlueprintView(context: ViewContext): UiView {
     stateEl.textContent = lastTool ? `最近调用 ${lastTool}` : "等待指令"
   }
 
+  const renderEvidenceList = (file: EvidenceFile) => {
+    evidenceEl.innerHTML = ""
+    const apis = [...file.apis].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20)
+    for (const api of apis) {
+      const li = document.createElement("li")
+      const dot = document.createElement("span")
+      dot.className = "bp-tool-dot"
+      if (api.status === "verified") dot.classList.add("ok")
+      else if (api.status === "located") dot.classList.add("run")
+      const name = document.createElement("b")
+      name.textContent = `${api.method} ${api.path}`
+      li.append(dot, name)
+      evidenceEl.append(li)
+    }
+    if (!apis.length) {
+      const li = document.createElement("li")
+      li.textContent = "—"
+      evidenceEl.append(li)
+    }
+  }
+
   const view: UiView = {
     mount(next) {
       info = next
@@ -164,29 +186,14 @@ export function createBlueprintView(context: ViewContext): UiView {
       render()
     },
 
-    evidence(file) {
-      evidenceEl.innerHTML = ""
-      const apis = [...file.apis].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20)
-      for (const api of apis) {
-        const li = document.createElement("li")
-        const dot = document.createElement("span")
-        dot.className = "bp-tool-dot"
-        if (api.status === "verified") dot.classList.add("ok")
-        else if (api.status === "located") dot.classList.add("run")
-        const name = document.createElement("b")
-        name.textContent = `${api.method} ${api.path}`
-        li.append(dot, name)
-        evidenceEl.append(li)
-      }
-      if (!apis.length) {
-        const li = document.createElement("li")
-        li.textContent = "—"
-        evidenceEl.append(li)
-      }
+    evidence(file, sessionId) {
+      if (sessionId && sessionId !== activeId) return
+      renderEvidenceList(file)
     },
 
-    session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
+    session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string, evidenceFile?: EvidenceFile) {
       activeId = snapshot.id
+      if (evidenceFile) renderEvidenceList(evidenceFile)
       title = snapshot.title || "新会话"
       conversation.reset()
       for (const message of snapshot.messages) conversation.apply({ type: "message", message })

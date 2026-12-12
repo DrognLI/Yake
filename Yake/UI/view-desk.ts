@@ -603,13 +603,15 @@ export function createDeskView(context: ViewContext): UiView {
       renderInfo()
     },
 
-    evidence(file) {
+    evidence(file, sessionId) {
+      if (sessionId && sessionId !== activeId) return
       evidence = file
       renderEvidence()
     },
 
-    session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
+    session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string, evidenceFile?: EvidenceFile) {
       activeId = snapshot.id
+      if (evidenceFile) evidence = evidenceFile
       title = snapshot.title || "工作台"
       sessions = entries
       conversation.reset()
@@ -628,6 +630,7 @@ export function createDeskView(context: ViewContext): UiView {
       runCompletion = 0
       tps = 0
       renderSessions()
+      renderEvidence()
       renderMetrics()
     },
 

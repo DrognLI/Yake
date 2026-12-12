@@ -1,7 +1,7 @@
 // 证据链存储：工作区 .Yake/evidence.json。
 // Agent 在逆向过程中写入接口、分组与字段；控制台左栏读取并渲染。
 
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 
 export type EvidenceStatus = "todo" | "located" | "verified"
@@ -69,6 +69,8 @@ export type EvidenceStore = {
   load: () => Promise<EvidenceFile>
   save: () => Promise<void>
   upsertApis: (inputs: EvidenceApiInput[]) => Promise<EvidenceFile>
+  replace: (data: EvidenceFile) => Promise<EvidenceFile>
+  remove: () => Promise<void>
   writeFields: (input: {
     api: Omit<EvidenceApiInput, "groups">
     group: EvidenceGroupKind
@@ -140,8 +142,11 @@ function mergeGroups(existing: EvidenceGroup[], inputs: NonNullable<EvidenceApiI
   }))
 }
 
-export function createEvidenceStore(workspace: string): EvidenceStore {
-  const file = path.join(workspace, ".Yake", "evidence.json")
+export function createEvidenceStore(workspace: string, sessionId?: string): EvidenceStore {
+  // 证据与会话绑定：.Yake/evidence/<sessionId>.json；不传 sessionId 时退回旧路径。
+  const file = sessionId
+    ? path.join(workspace, ".Yake", "evidence", `${sessionId}.json`)
+    : path.join(workspace, ".Yake", "evidence.json")
   let data: EvidenceFile = emptyFile()
   const listeners = new Set<(value: EvidenceFile) => void>()
 
@@ -179,6 +184,22 @@ export function createEvidenceStore(workspace: string): EvidenceStore {
     },
 
     save,
+
+    async replace(next) {
+      data = normalizeFile(next)
+      await save()
+      return data
+    },
+
+    async remove() {
+      try {
+        await rm(file, { force: true })
+      } catch {
+        // ignore
+      }
+      data = emptyFile()
+      notify()
+    },
 
     async upsertApis(inputs) {
       for (const input of inputs) {

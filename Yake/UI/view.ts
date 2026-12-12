@@ -26,8 +26,13 @@ export type ViewContext = {
 export type UiView = {
   mount: (info: AppInfo) => void
   updateInfo: (info: AppInfo) => void
-  session: (snapshot: SessionSnapshot, sessions: SessionListEntry[], draft?: string) => void
-  evidence: (file: EvidenceFile) => void
+  session: (
+    snapshot: SessionSnapshot,
+    sessions: SessionListEntry[],
+    draft?: string,
+    evidence?: EvidenceFile,
+  ) => void
+  evidence: (file: EvidenceFile, sessionId?: string) => void
   event: (event: AppEvent) => void
   focus: () => void
 }

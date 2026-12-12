@@ -77,6 +77,13 @@ async function start(): Promise<void> {
             await window.webContents.executeJavaScript(`document.querySelector(".dr-expand")?.click()`)
             await new Promise((resolve) => setTimeout(resolve, 200))
           }
+          const clickSession = process.env.YAKE_SMOKE_SESSION_CLICK
+          if (clickSession) {
+            await window.webContents.executeJavaScript(
+              `document.querySelectorAll(".side-session")[${Number(clickSession)}]?.click()`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 600))
+          }
           const smokeSide = process.env.YAKE_SMOKE_SIDE
           if (smokeSide) {
             await window.webContents.executeJavaScript(

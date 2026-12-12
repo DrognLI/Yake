@@ -12,6 +12,8 @@ type CaptureInput = {
   url: string
   waitMs?: number
   userAgent?: string
+  include?: string
+  exclude?: string
 }
 
 type CapturedRequest = {
@@ -25,6 +27,7 @@ type CapturedRequest = {
   postData?: string
   initiator?: string
   file?: string
+  bodyPreview?: string
 }
 
 const MAX_BODY = 2_000_000
@@ -47,7 +50,45 @@ function readInput(input: unknown): CaptureInput {
     url: record.url,
     waitMs: Math.min(Math.max(500, waitMs), 30_000),
     userAgent: typeof record.userAgent === "string" ? record.userAgent : undefined,
+    include: typeof record.include === "string" && record.include.trim() ? record.include.trim() : undefined,
+    exclude: typeof record.exclude === "string" && record.exclude.trim() ? record.exclude.trim() : undefined,
   }
+}
+
+// 默认排除埋点/统计类请求；业务接口通常返回 JSON 且非空。
+const NOISE = /(analytics|tracking|track\b|beacon|stats?|metrics|heartbeat|ping\b|sentry|gtag|google-analytics|doubleclick|hotjar|umeng|bugly)/i
+
+function compile(value: string | undefined, label: string): RegExp | undefined {
+  if (!value) return undefined
+  try {
+    return new RegExp(value, "i")
+  } catch (error) {
+    throw new Error(`${label} 不是合法正则：${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+function isEmptyJson(text: string): boolean {
+  try {
+    const parsed = JSON.parse(text) as unknown
+    if (Array.isArray(parsed)) return parsed.length === 0
+    if (parsed && typeof parsed === "object") return Object.keys(parsed as object).length === 0
+  } catch {
+    // 非 JSON 文本不按空处理
+  }
+  return false
+}
+
+function isRelevant(entry: CapturedRequest, include?: RegExp, exclude?: RegExp): boolean {
+  if (entry.type !== "XHR" && entry.type !== "Fetch") return false
+  if (!entry.status || entry.status < 200 || entry.status >= 300) return false
+  if (!entry.mime || !/json/i.test(entry.mime)) return false
+  if (!entry.file) return false
+  const body = entry.bodyPreview?.trim() ?? ""
+  if (!body || isEmptyJson(body)) return false
+  if (NOISE.test(entry.url)) return false
+  if (exclude?.test(entry.url)) return false
+  if (include && !include.test(entry.url)) return false
+  return true
 }
 
 function fileBase(url: string, fallback: string): string {
@@ -155,6 +196,7 @@ async function runCapture(input: CaptureInput, workspace: string) {
       })) as { body: string; base64Encoded: boolean }
       if (!result?.body || result.body.length > MAX_BODY) return
       const text = result.base64Encoded ? Buffer.from(result.body, "base64").toString("utf8") : result.body
+      entry.bodyPreview = text.slice(0, 4096)
 
       const isScript = entry.type === "Script"
       const dir = isScript ? scriptsDir : xhrDir
@@ -237,9 +279,13 @@ async function runCapture(input: CaptureInput, workspace: string) {
   const captured = [...requests.values()]
   const scriptByUrl = new Map(captured.filter((entry) => entry.file && entry.type === "Script").map((entry) => [entry.url, entry]))
 
+  const include = compile(input.include, "include")
+  const exclude = compile(input.exclude, "exclude")
+
   const apis: EvidenceApiInput[] = []
   for (const entry of captured) {
-    if (entry.type !== "XHR" && entry.type !== "Fetch") continue
+    // 只保留与目标相关的业务接口：JSON、2xx、有内容、非埋点。
+    if (!isRelevant(entry, include, exclude)) continue
     const initiatorScript = entry.initiator ? scriptByUrl.get(entry.initiator) : undefined
     apis.push({
       method: entry.method,
@@ -318,6 +364,8 @@ export const captureSiteTool: ToolDefinition = {
       url: { type: "string", description: "要打开的页面地址（http/https）" },
       waitMs: { type: "number", description: "页面加载后再等待多久抓 XHR，默认 4000ms，最大 30000ms" },
       userAgent: { type: "string", description: "可选 UA，默认 Chrome 131" },
+      include: { type: "string", description: "只保留 URL 匹配该正则的接口（用来锁定目标数据接口）" },
+      exclude: { type: "string", description: "排除 URL 匹配该正则的接口" },
     },
     required: ["url"],
     additionalProperties: false,
@@ -329,11 +377,14 @@ export const captureSiteTool: ToolDefinition = {
     await context.evidence.upsertApis(result.apis)
 
     const relativeRoot = path.relative(context.workspace, result.root)
+    const xhrCount = result.captured.filter((entry) => entry.type === "XHR" || entry.type === "Fetch").length
     const summary = {
       ok: true,
       url: input.url,
       dir: relativeRoot,
       requests: result.captured.length,
+      xhr: xhrCount,
+      filtered: Math.max(0, xhrCount - result.apis.length),
       scripts: result.scripts.map((entry) => entry.file),
       apis: result.apis.map((api) => `${api.method} ${api.path}`),
       evidence: path.relative(context.workspace, context.evidence.file),

@@ -114,8 +114,7 @@ function applyInfo(info: AppInfo, state?: SessionState): void {
     // 切换视图后回放主进程里的会话，避免丢失上下文。
     const mounted = view
     if (state) {
-      mounted.session(state.session, state.sessions)
-      if (state.evidence) mounted.evidence(state.evidence)
+      mounted.session(state.session, state.sessions, undefined, state.evidence)
       return
     }
     void window.yake.session().then((next) => {
@@ -138,11 +137,11 @@ window.yake.onEvent((event: AppEvent) => {
     return
   }
   if (event.type === "session") {
-    view?.session(event.snapshot, event.sessions, event.draft)
+    view?.session(event.snapshot, event.sessions, event.draft, event.evidence)
     return
   }
   if (event.type === "evidence") {
-    view?.evidence(event.evidence)
+    view?.evidence(event.evidence, event.sessionId)
     return
   }
   view?.event(event)

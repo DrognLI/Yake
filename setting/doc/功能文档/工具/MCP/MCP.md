@@ -23,10 +23,13 @@ MCP 工具和内置工具（`shell` / `read` / `write` / `grep` / `capture_site`
     {
       "id": "camoufox",
       "enabled": true,
-      "command": "setting/Yake-Tool/MCPS/.venv/bin/python",
+      "command": "python3",
       "args": ["-m", "camoufox_reverse_mcp"],
       "cwd": "setting/Yake-Tool/MCPS",
-      "env": { "CAMOUFOX_EXECUTABLE_PATH": "/path/to/camoufox" },
+      "env": {
+        "PYTHONPATH": "/path/to/Yake/setting/Yake-Tool/MCPS/camoufox-reverse/src",
+        "CAMOUFOX_EXECUTABLE_PATH": "/path/to/camoufox"
+      },
       "initTimeoutMs": 60000,
       "timeoutMs": 240000
     }
@@ -67,23 +70,26 @@ MCP 工具和内置工具（`shell` / `read` / `write` / `grep` / `capture_site`
 
 ### 安装（本机已做）
 
-服务源码在 `setting/Yake-Tool/MCPS/camoufox-reverse`（不入库），venv 在 `.../MCPS/.venv`（不入库）。
+服务源码在 `setting/Yake-Tool/MCPS/camoufox-reverse`（不入库）。**不使用 venv**，直接用系统 Python + `PYTHONPATH`。
 
 ```bash
 cd setting/Yake-Tool/MCPS
 git clone --depth 1 git@github.com:WhiteNightShadow/camoufox-reverse-mcp.git camoufox-reverse
-python3 -m venv --system-site-packages .venv
-.venv/bin/pip install "mcp>=1.29,<2" esprima -i https://mirrors.aliyun.com/pypi/simple/
-.venv/bin/pip install -e ./camoufox-reverse --no-deps
+pip install --user "mcp>=1.29,<2" esprima -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
-本机复用已有的 Camoufox 159：
+系统 Python 里需要已有 `camoufox` 与 `playwright`（本机已有：camoufox 0.5.9 + playwright 1.60）。
+
+配置里：
 
 ```
-CAMOUFOX_EXECUTABLE_PATH=/home/kali/指纹浏览器/Camoufox/camoufox
+command: python3
+args: ["-m", "camoufox_reverse_mcp"]
+env.PYTHONPATH: /home/kali/桌面/Yake/setting/Yake-Tool/MCPS/camoufox-reverse/src
+env.CAMOUFOX_EXECUTABLE_PATH: /home/kali/指纹浏览器/Camoufox/camoufox
 ```
 
-没有现成浏览器时，才需要 `.venv/bin/python -m camoufox fetch`（约 1.3GB）。
+没有现成浏览器时，才需要 `python3 -m camoufox fetch`（约 1.3GB）。
 
 ### 已验证
 
@@ -136,7 +142,7 @@ curl 'URL' -X METHOD \
 | 现象 | 处理 |
 |------|------|
 | `[mcp] id: ... exited` | 看错误里的 stderr；先手动执行 `command args` |
-| 启动时连接失败（如 ENOENT） | 修好命令/venv 后点 MCP 标签右上角**重新连接**，不必重启应用 |
+| 启动时连接失败（如 ENOENT） | 修好命令 / PYTHONPATH 后点 MCP 标签右上角**重新连接**，不必重启应用 |
 | 初始化超时 | 调大 `initTimeoutMs`；首次导入可能较慢 |
 | 工具调用超时 | 调大 `timeoutMs`；浏览器启动/下载会超过默认值 |
 | 工具名冲突 | 改 `id`；工具名截断到 64 字符 |
