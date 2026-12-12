@@ -152,7 +152,7 @@ body[data-view="desk"] {
 /* 主体 */
 .desk-body {
   display: grid;
-  grid-template-columns: var(--dw-left, 300px) 4px minmax(0, 1fr);
+  grid-template-columns: var(--dw-left, 280px) 4px minmax(0, 1fr) 4px var(--dw-right, 280px);
   min-height: 0;
 }
 
@@ -1150,4 +1150,32 @@ body[data-view="desk"] {
   color: #33404c;
   font-family: var(--mono);
   font-weight: 500;
+}
+
+/* 会话行右侧删除图标 */
+.side-session {
+  cursor: pointer;
+}
+
+.side-session-delete {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: #8b949e;
+}
+
+.side-session:hover .side-session-delete,
+.side-session.on .side-session-delete {
+  display: flex;
+}
+
+.side-session-delete:hover {
+  border-color: var(--red);
+  color: var(--red);
 }

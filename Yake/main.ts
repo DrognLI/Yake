@@ -55,6 +55,14 @@ async function start(): Promise<void> {
     window.webContents.once("did-finish-load", () => {
       setTimeout(async () => {
         try {
+          // 等渲染进程挂载完成，避免冷启动时截到空白页。
+          for (let attempt = 0; attempt < 80; attempt++) {
+            const mounted = await window.webContents
+              .executeJavaScript(`Boolean(document.querySelector(".desk-shell, .bp-shell"))`)
+              .catch(() => false)
+            if (mounted) break
+            await new Promise((resolve) => setTimeout(resolve, 100))
+          }
           const prompt = process.env.YAKE_SMOKE_PROMPT
           if (prompt) {
             await window.webContents.executeJavaScript(`window.yake.prompt(${JSON.stringify(prompt)})`)
@@ -65,10 +73,17 @@ async function start(): Promise<void> {
             await window.webContents.executeJavaScript(`document.querySelector(".dr-expand")?.click()`)
             await new Promise((resolve) => setTimeout(resolve, 200))
           }
+          const smokeSide = process.env.YAKE_SMOKE_SIDE
+          if (smokeSide) {
+            await window.webContents.executeJavaScript(
+              `document.querySelector('.side-tab[data-side=${JSON.stringify(smokeSide)}]')?.click()`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 200))
+          }
           const smokeTab = process.env.YAKE_SMOKE_TAB
           if (smokeTab) {
             await window.webContents.executeJavaScript(
-              `document.querySelector('.side-tab[data-side=${JSON.stringify(smokeTab)}]')?.click()`,
+              `document.querySelector('.desk-tab[data-tab=${JSON.stringify(smokeTab)}]')?.click()`,
             )
             await new Promise((resolve) => setTimeout(resolve, 200))
           }
