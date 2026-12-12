@@ -1,6 +1,7 @@
 node_modules/
 Yake/main.bundle.mjs
 Yake/UI/app.bundle.js
+Yake/UI/boot.bundle.js
 Yake/UI/bridge.bundle.cjs
 *.log
 .DS_Store

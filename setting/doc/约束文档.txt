@@ -15,6 +15,7 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
             Yake/UI 当前文件：
                                     index.html          页面壳与 CSP
                                     base.css            重置、会话引擎结构、设置弹窗样式
+                                    boot.ts             启动错误兜底（渲染进程异常直接显示）
                                     window.ts           主进程 BrowserWindow 创建
                                     bridge.ts           preload 桥（contextBridge）
                                     app.ts              渲染进程引导：视图挂载与事件分发

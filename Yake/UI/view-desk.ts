@@ -1,5 +1,5 @@
-// 视图：控制台。三栏：证据链 / 对话 / 工具与信息。
-// 左右栏可折叠、可拖拽调宽；证据链来自 .Yake/evidence.json。
+// 视图：控制台。左侧多标签侧栏（会话/证据/工具/MCP/技能/信息）+ 右侧对话。
+// 证据链点击展开；统计放在信息分组里。
 
 import { createConversation } from "./conversation.ts"
 import type { SessionListEntry } from "./types.ts"
@@ -29,6 +29,13 @@ function element(tag: string, className = "", text = ""): HTMLElement {
   return node
 }
 
+function timeLabel(value: number): string {
+  const date = new Date(value)
+  const hh = String(date.getHours()).padStart(2, "0")
+  const mm = String(date.getMinutes()).padStart(2, "0")
+  return `${hh}:${mm}`
+}
+
 export function createDeskView(context: ViewContext): UiView {
   const { root, actions } = context
 
@@ -36,48 +43,45 @@ export function createDeskView(context: ViewContext): UiView {
     <div class="desk-shell">
       <header class="desk-top">
         <div class="desk-brand">Yake<span>.</span></div>
-        <div class="desk-crumb">工作台</div>
-        <select class="desk-session" title="切换会话"></select>
-        <button class="desk-new" type="button">＋ 新会话</button>
-        <button class="desk-delete" type="button" title="删除当前会话">删除</button>
         <div class="desk-search" title="搜索暂未接入">搜索会话、文件、证据 <kbd>⌘K</kbd></div>
         <div class="desk-sp"></div>
         <button class="desk-chip" type="button"></button>
         <button class="desk-settings" type="button">设置</button>
       </header>
 
-      <div class="desk-metrics">
-        <span class="metric-pill">
-          <span class="metric-icon">⟳</span>
-          <span class="m-rounds">0 轮</span>
-          <span class="m-steps">0 步</span>
-          <span class="m-tps">0 tok/s</span>
-        </span>
-        <span class="metric-pill">
-          <span class="metric-icon">▤</span>
-          <span class="m-total">0 tok</span>
-          <span class="m-cache">缓存命中 0%</span>
-        </span>
-        <span class="metric-pill">
-          <span class="metric-ring"></span>
-          <span class="m-context">0%</span>
-        </span>
-      </div>
-
       <div class="desk-body">
-        <aside class="desk-evidence">
-          <div class="de-head">
-            <span class="de-title">证据链</span>
-            <span class="de-count">0</span>
-            <button class="de-all" type="button" title="全部展开">展开</button>
-            <button class="de-none" type="button" title="全部折叠">折叠</button>
-            <button class="de-toggle" type="button" title="收起证据链">‹</button>
+        <aside class="desk-side">
+          <div class="side-tabs">
+            <button class="side-tab on" type="button" data-side="sessions">会话</button>
+            <button class="side-tab" type="button" data-side="evidence">证据</button>
+            <button class="side-tab" type="button" data-side="tools">工具</button>
+            <button class="side-tab" type="button" data-side="mcp">MCP</button>
+            <button class="side-tab" type="button" data-side="skill">技能</button>
+            <button class="side-tab" type="button" data-side="info">信息</button>
+            <button class="side-collapse" type="button" title="收起左栏">‹</button>
           </div>
-          <div class="de-tree"></div>
-          <div class="de-empty">还没有证据。抓包或分析接口后，证据会出现在这里。</div>
-          <div class="de-collapsed">
-            <button class="de-expand" type="button" title="展开证据链">›</button>
-            <span class="de-collapsed-count">0</span>
+
+          <div class="side-pane side-sessions">
+            <div class="side-session-actions">
+              <button class="side-new" type="button">＋ 新会话</button>
+              <button class="side-delete" type="button">删除</button>
+            </div>
+            <div class="side-session-list"></div>
+          </div>
+
+          <div class="side-pane side-evidence" hidden>
+            <div class="de-tree"></div>
+            <div class="de-empty">还没有证据。抓包或分析接口后，证据会出现在这里。</div>
+          </div>
+
+          <div class="side-pane side-tools" hidden></div>
+          <div class="side-pane side-mcp" hidden></div>
+          <div class="side-pane side-skill" hidden></div>
+          <div class="side-pane side-info" hidden></div>
+
+          <div class="side-collapsed">
+            <button class="side-expand" type="button" title="展开左栏">›</button>
+            <span class="side-count">0</span>
           </div>
         </aside>
 
@@ -87,25 +91,6 @@ export function createDeskView(context: ViewContext): UiView {
           <div class="desk-thread"></div>
           <div class="desk-composer"></div>
         </section>
-
-        <div class="desk-splitter" data-side="right"></div>
-
-        <aside class="desk-rail">
-          <div class="desk-tabs">
-            <button class="desk-tab on" type="button" data-tab="tools">工具</button>
-            <button class="desk-tab" type="button" data-tab="mcp">MCP</button>
-            <button class="desk-tab" type="button" data-tab="skill">SKILL</button>
-            <button class="desk-tab" type="button" data-tab="info">信息</button>
-            <button class="dr-toggle" type="button" title="收起右栏">›</button>
-          </div>
-          <div class="desk-pane desk-tools"></div>
-          <div class="desk-pane desk-mcp" hidden></div>
-          <div class="desk-pane desk-skill" hidden></div>
-          <div class="desk-pane desk-info" hidden></div>
-          <div class="dr-collapsed">
-            <button class="dr-expand" type="button" title="展开右栏">‹</button>
-          </div>
-        </aside>
       </div>
 
       <footer class="desk-status">
@@ -119,30 +104,24 @@ export function createDeskView(context: ViewContext): UiView {
   `
 
   const bodyEl = root.querySelector<HTMLElement>(".desk-body")!
-  const crumbEl = root.querySelector<HTMLElement>(".desk-crumb")!
-  const sessionSelect = root.querySelector<HTMLSelectElement>(".desk-session")!
   const chipEl = root.querySelector<HTMLButtonElement>(".desk-chip")!
   const stateEl = root.querySelector<HTMLElement>(".desk-state")!
   const usageEl = root.querySelector<HTMLElement>(".desk-usage")!
   const proxyEl = root.querySelector<HTMLElement>(".desk-proxy")!
   const modelEl = root.querySelector<HTMLElement>(".desk-model")!
-  const toolsPane = root.querySelector<HTMLElement>(".desk-tools")!
-  const mcpPane = root.querySelector<HTMLElement>(".desk-mcp")!
-  const skillPane = root.querySelector<HTMLElement>(".desk-skill")!
-  const infoPane = root.querySelector<HTMLElement>(".desk-info")!
-  const metricRounds = root.querySelector<HTMLElement>(".m-rounds")!
-  const metricSteps = root.querySelector<HTMLElement>(".m-steps")!
-  const metricTps = root.querySelector<HTMLElement>(".m-tps")!
-  const metricTotal = root.querySelector<HTMLElement>(".m-total")!
-  const metricCache = root.querySelector<HTMLElement>(".m-cache")!
-  const metricContext = root.querySelector<HTMLElement>(".m-context")!
-  const tabs = [...root.querySelectorAll<HTMLButtonElement>(".desk-tab")]
-  const threadHost = root.querySelector<HTMLElement>(".desk-thread")!
-  const composerHost = root.querySelector<HTMLElement>(".desk-composer")!
+  const sideTabs = [...root.querySelectorAll<HTMLButtonElement>(".side-tab")]
+  const sessionsPane = root.querySelector<HTMLElement>(".side-sessions")!
+  const evidencePane = root.querySelector<HTMLElement>(".side-evidence")!
+  const toolsPane = root.querySelector<HTMLElement>(".side-tools")!
+  const mcpPane = root.querySelector<HTMLElement>(".side-mcp")!
+  const skillPane = root.querySelector<HTMLElement>(".side-skill")!
+  const infoPane = root.querySelector<HTMLElement>(".side-info")!
+  const sessionListEl = root.querySelector<HTMLElement>(".side-session-list")!
+  const sideCountEl = root.querySelector<HTMLElement>(".side-count")!
   const treeEl = root.querySelector<HTMLElement>(".de-tree")!
   const emptyEl = root.querySelector<HTMLElement>(".de-empty")!
-  const countEl = root.querySelector<HTMLElement>(".de-count")!
-  const collapsedCountEl = root.querySelector<HTMLElement>(".de-collapsed-count")!
+  const threadHost = root.querySelector<HTMLElement>(".desk-thread")!
+  const composerHost = root.querySelector<HTMLElement>(".desk-composer")!
 
   const conversation = createConversation({
     placeholder: "描述目标、贴样本路径，或直接说下一步要做什么",
@@ -158,14 +137,15 @@ export function createDeskView(context: ViewContext): UiView {
   composerHost.append(conversation.composer)
 
   let info: AppInfo | null = null
-  let lastTool = ""
-  let lastStatus = ""
-  let toolCount = 0
   let activeId = ""
   let title = "工作台"
   let evidence: EvidenceFile = { version: 1, updatedAt: 0, apis: [] }
+  let sessions: SessionListEntry[] = []
   const openState = new Map<string, boolean>()
 
+  let lastTool = ""
+  let lastStatus = ""
+  let toolCount = 0
   let rounds = 0
   let steps = 0
   let totalTokens = 0
@@ -176,40 +156,29 @@ export function createDeskView(context: ViewContext): UiView {
   let runCompletion = 0
   let tps = 0
 
-  // ---------- 布局：拖拽与折叠 ----------
+  // ---------- 布局 ----------
 
-  const storedLeft = localStorage.getItem("yake.desk.leftCollapsed")
-  const storedRight = localStorage.getItem("yake.desk.rightCollapsed")
-  let leftWidth = Number(localStorage.getItem("yake.desk.leftWidth")) || 280
-  let rightWidth = Number(localStorage.getItem("yake.desk.rightWidth")) || 260
-  // 小窗口首次打开时自动收起右栏，保证对话宽度。
-  let leftCollapsed = storedLeft === null ? window.innerWidth < 780 : storedLeft === "1"
-  let rightCollapsed = storedRight === null ? window.innerWidth < 1080 : storedRight === "1"
-
+  const storedCollapsed = localStorage.getItem("yake.desk.leftCollapsed")
+  let leftWidth = Number(localStorage.getItem("yake.desk.leftWidth")) || 300
+  let leftCollapsed = storedCollapsed === "1"
   const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
   const applyLayout = () => {
     bodyEl.style.setProperty("--dw-left", leftCollapsed ? "44px" : `${leftWidth}px`)
-    bodyEl.style.setProperty("--dw-right", rightCollapsed ? "44px" : `${rightWidth}px`)
     bodyEl.classList.toggle("left-collapsed", leftCollapsed)
-    bodyEl.classList.toggle("right-collapsed", rightCollapsed)
   }
   const saveLayout = () => {
     localStorage.setItem("yake.desk.leftWidth", String(leftWidth))
-    localStorage.setItem("yake.desk.rightWidth", String(rightWidth))
     localStorage.setItem("yake.desk.leftCollapsed", leftCollapsed ? "1" : "0")
-    localStorage.setItem("yake.desk.rightCollapsed", rightCollapsed ? "1" : "0")
   }
 
-  const startDrag = (side: "left" | "right") => (event: MouseEvent) => {
+  root.querySelector<HTMLElement>(".desk-splitter")!.addEventListener("mousedown", (event) => {
     event.preventDefault()
-    if (side === "left" && leftCollapsed) return
-    if (side === "right" && rightCollapsed) return
+    if (leftCollapsed) return
     const startX = event.clientX
     const startLeft = leftWidth
-    const startRight = rightWidth
     const move = (moveEvent: MouseEvent) => {
-      if (side === "left") leftWidth = clamp(startLeft + (moveEvent.clientX - startX), 220, 560)
-      else rightWidth = clamp(startRight - (moveEvent.clientX - startX), 240, 560)
+      leftWidth = clamp(startLeft + (moveEvent.clientX - startX), 240, 560)
       applyLayout()
     }
     const up = () => {
@@ -219,42 +188,59 @@ export function createDeskView(context: ViewContext): UiView {
     }
     document.addEventListener("mousemove", move)
     document.addEventListener("mouseup", up)
-  }
+  })
 
-  for (const splitter of root.querySelectorAll<HTMLElement>(".desk-splitter")) {
-    splitter.addEventListener("mousedown", startDrag(splitter.dataset.side as "left" | "right"))
-  }
-
-  root.querySelector<HTMLElement>(".de-toggle")!.addEventListener("click", () => {
+  root.querySelector<HTMLElement>(".side-collapse")!.addEventListener("click", () => {
     leftCollapsed = true
     applyLayout()
     saveLayout()
   })
-  const fitsChat = (): boolean =>
-    window.innerWidth - (leftCollapsed ? 44 : leftWidth) - (rightCollapsed ? 44 : rightWidth) - 8 >= 420
-
-  root.querySelector<HTMLElement>(".de-expand")!.addEventListener("click", () => {
+  root.querySelector<HTMLElement>(".side-expand")!.addEventListener("click", () => {
     leftCollapsed = false
-    if (!fitsChat()) rightCollapsed = true
     applyLayout()
     saveLayout()
   })
-  root.querySelector<HTMLElement>(".dr-toggle")!.addEventListener("click", () => {
-    rightCollapsed = true
-    applyLayout()
-    saveLayout()
-  })
-  root.querySelector<HTMLElement>(".dr-expand")!.addEventListener("click", () => {
-    rightCollapsed = false
-    if (!fitsChat()) leftCollapsed = true
-    applyLayout()
-    saveLayout()
+
+  const showTab = (name: string) => {
+    sideTabs.forEach((tab) => tab.classList.toggle("on", tab.dataset.side === name))
+    sessionsPane.hidden = name !== "sessions"
+    evidencePane.hidden = name !== "evidence"
+    toolsPane.hidden = name !== "tools"
+    mcpPane.hidden = name !== "mcp"
+    skillPane.hidden = name !== "skill"
+    infoPane.hidden = name !== "info"
+  }
+  sideTabs.forEach((tab) => tab.addEventListener("click", () => showTab(tab.dataset.side ?? "sessions")))
+
+  // ---------- 会话 ----------
+
+  const renderSessions = () => {
+    sessionListEl.innerHTML = ""
+    sideCountEl.textContent = String(rounds)
+    for (const entry of sessions) {
+      const item = element("button", `side-session${entry.id === activeId ? " on" : ""}`)
+      const dot = element("span", `side-session-dot ${entry.status}`)
+      const name = element("span", "side-session-name", entry.title || "新会话")
+      const time = element("span", "side-session-time", timeLabel(entry.updatedAt))
+      item.append(dot, name, time)
+      item.addEventListener("click", () => {
+        if (entry.id !== activeId) actions.switchSession(entry.id)
+      })
+      sessionListEl.append(item)
+    }
+    if (!sessions.length) sessionListEl.append(element("div", "side-note", "还没有会话。"))
+  }
+
+  root.querySelector<HTMLButtonElement>(".side-new")!.addEventListener("click", actions.reset)
+  root.querySelector<HTMLButtonElement>(".side-delete")!.addEventListener("click", () => {
+    if (!activeId) return
+    if (!window.confirm("删除当前会话？此操作不可撤销。")) return
+    actions.deleteSession(activeId)
   })
 
   // ---------- 证据链 ----------
 
   const isOpen = (key: string, fallback: boolean) => openState.get(key) ?? fallback
-
   const toggle = (key: string, fallback: boolean) => {
     openState.set(key, !isOpen(key, fallback))
     renderEvidence()
@@ -262,14 +248,12 @@ export function createDeskView(context: ViewContext): UiView {
 
   let tip: HTMLElement | null = null
   let tipTimer: number | undefined
-
   const hideTip = () => {
     if (tipTimer !== undefined) clearTimeout(tipTimer)
     tipTimer = undefined
     tip?.remove()
     tip = null
   }
-
   const showTip = (anchor: HTMLElement, text: string) => {
     hideTip()
     const box = element("div", "de-tip")
@@ -317,13 +301,13 @@ export function createDeskView(context: ViewContext): UiView {
     const open = isOpen(key, false)
     const box = element("div", "de-group")
     const head = element("div", "de-group-head")
-    const chevron = element("span", "de-chev", open ? "▾" : "▸")
-    const label = element("span", "de-group-label", GROUP_LABEL[group.kind] ?? group.kind)
-    const count = element("span", "de-badge", String(group.fields.length))
-    head.append(chevron, label, count)
+    head.append(
+      element("span", "de-chev", open ? "▾" : "▸"),
+      element("span", "de-group-label", GROUP_LABEL[group.kind] ?? group.kind),
+      element("span", "de-badge", String(group.fields.length)),
+    )
     head.addEventListener("click", () => toggle(key, false))
     box.append(head)
-
     if (open) {
       const fields = element("div", "de-fields")
       for (const field of group.fields) fields.append(renderField(api, field))
@@ -337,19 +321,18 @@ export function createDeskView(context: ViewContext): UiView {
     const open = isOpen(key, true)
     const box = element("div", "de-api")
     const head = element("div", "de-api-head")
-    const chevron = element("span", "de-chev", open ? "▾" : "▸")
-    const method = element("span", `de-method ${api.method.toLowerCase()}`, api.method)
-    const pathEl = element("span", "de-path", api.path)
-    const count = element("span", "de-badge", String(fieldCount(api)))
-    const dot = element("span", `de-dot ${api.status}`)
-    head.append(chevron, method, pathEl, count, dot)
+    head.append(
+      element("span", "de-chev", open ? "▾" : "▸"),
+      element("span", `de-method ${api.method.toLowerCase()}`, api.method),
+      element("span", "de-path", api.path),
+      element("span", "de-badge", String(fieldCount(api))),
+      element("span", `de-dot ${api.status}`),
+    )
     head.addEventListener("click", () => toggle(key, true))
     box.append(head)
 
     if (open) {
-      if (api.name || api.notes) {
-        box.append(element("div", "de-meta", [api.name, api.notes].filter(Boolean).join(" · ")))
-      }
+      if (api.name || api.notes) box.append(element("div", "de-meta", [api.name, api.notes].filter(Boolean).join(" · ")))
       if (api.sourceFile) box.append(element("div", "de-meta", `文件 ${api.sourceFile}`))
       if (api.localPath) {
         const meta = element("div", "de-meta de-path-copy", `路径 ${api.localPath}`)
@@ -365,52 +348,20 @@ export function createDeskView(context: ViewContext): UiView {
 
   const renderEvidence = () => {
     const apis = [...evidence.apis].sort((a, b) => b.updatedAt - a.updatedAt)
-    countEl.textContent = String(apis.length)
-    collapsedCountEl.textContent = String(apis.length)
     emptyEl.hidden = apis.length > 0
     treeEl.hidden = apis.length === 0
     treeEl.innerHTML = ""
     for (const api of apis) treeEl.append(renderApi(api))
   }
 
-  root.querySelector<HTMLElement>(".de-all")!.addEventListener("click", () => {
-    openState.clear()
-    for (const api of evidence.apis) {
-      openState.set(`api:${api.id}`, true)
-      for (const group of api.groups) openState.set(`group:${api.id}:${group.kind}`, true)
-    }
-    renderEvidence()
-  })
+  // ---------- 工具 / MCP / 技能 / 信息 ----------
 
-  root.querySelector<HTMLElement>(".de-none")!.addEventListener("click", () => {
-    openState.clear()
-    for (const api of evidence.apis) openState.set(`api:${api.id}`, false)
-    renderEvidence()
-  })
-
-  // ---------- 右栏 ----------
-
-  const contextLabel = (value: number | undefined): string => {
-    if (!value) return "—"
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`
-    return `${Math.round(value / 1000)}k`
-  }
-
-  const renderSessions = (entries: SessionListEntry[]) => {
-    sessionSelect.innerHTML = ""
-    for (const entry of entries) {
-      const option = document.createElement("option")
-      option.value = entry.id
-      option.textContent = entry.title || "新会话"
-      sessionSelect.append(option)
-    }
-    if (entries.some((entry) => entry.id === activeId)) sessionSelect.value = activeId
-  }
+  const formatTokens = (value: number): string =>
+    value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}M` : value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value)
 
   const renderTools = () => {
     toolsPane.innerHTML = ""
-    const head = element("div", "desk-pane-head", `TOOLS · ${info?.tools.length ?? 0} · 调用 ${toolCount}`)
-    toolsPane.append(head)
+    toolsPane.append(element("div", "desk-pane-head", `TOOLS · ${info?.tools.length ?? 0} · 调用 ${toolCount}`))
     for (const tool of info?.tools ?? []) {
       const row = element("div", "desk-tool-row")
       const dot = element("span", "desk-dot")
@@ -424,25 +375,6 @@ export function createDeskView(context: ViewContext): UiView {
     if (!info?.tools.length) toolsPane.append(element("div", "desk-note", "未注册工具"))
   }
 
-  const formatTokens = (value: number): string =>
-    value >= 1_000_000
-      ? `${(value / 1_000_000).toFixed(1)}M`
-      : value >= 1000
-        ? `${(value / 1000).toFixed(1)}k`
-        : String(value)
-
-  const renderMetrics = () => {
-    const context = info?.model.contextWindow ?? 0
-    const contextPct = context && lastPromptTokens ? Math.min(100, Math.round((lastPromptTokens / context) * 100)) : 0
-    const cachePct = promptTokens ? Math.round((cachedTokens / promptTokens) * 100) : 0
-    metricRounds.textContent = `${rounds} 轮`
-    metricSteps.textContent = `${steps} 步`
-    metricTps.textContent = `${tps ? tps.toFixed(1) : "0"} tok/s`
-    metricTotal.textContent = `${formatTokens(totalTokens)} tok`
-    metricCache.textContent = `缓存命中 ${cachePct}%`
-    metricContext.textContent = `${contextPct}%`
-  }
-
   const renderMCP = () => {
     mcpPane.innerHTML = ""
     if (!info?.mcp.length) {
@@ -454,13 +386,10 @@ export function createDeskView(context: ViewContext): UiView {
       const head = element("div", "desk-mcp-head")
       const dot = element("span", "desk-dot")
       dot.classList.add(server.ok ? "ok" : "err")
-      const name = element("b", "", server.id)
-      const meta = element("span", "desk-note", server.ok ? `${server.tools} tools` : "失败")
-      head.append(dot, name, meta)
+      head.append(dot, element("b", "", server.id), element("span", "desk-note", server.ok ? `${server.tools} tools` : "失败"))
       card.append(head)
       if (server.error) card.append(element("div", "desk-mcp-error", server.error))
-      const tools = info.tools.filter((tool) => tool.startsWith(`${server.id}__`))
-      for (const tool of tools) {
+      for (const tool of info.tools.filter((entry) => entry.startsWith(`${server.id}__`))) {
         card.append(element("div", "desk-mcp-tool", tool.slice(server.id.length + 2)))
       }
       mcpPane.append(card)
@@ -484,38 +413,67 @@ export function createDeskView(context: ViewContext): UiView {
     }
   }
 
+  const renderMetrics = () => {
+    const context = info?.model.contextWindow ?? 0
+    const contextPct = context && lastPromptTokens ? Math.min(100, Math.round((lastPromptTokens / context) * 100)) : 0
+    const cachePct = promptTokens ? Math.round((cachedTokens / promptTokens) * 100) : 0
+    const set = (selector: string, value: string) => {
+      const node = infoPane.querySelector<HTMLElement>(selector)
+      if (node) node.textContent = value
+    }
+    set(".m-rounds", `${rounds} 轮`)
+    set(".m-steps", `${steps} 步`)
+    set(".m-tps", `${tps ? tps.toFixed(1) : "0"} tok/s`)
+    set(".m-total", `${formatTokens(totalTokens)} tok`)
+    set(".m-cache", `缓存命中 ${cachePct}%`)
+    set(".m-context", `${contextPct}%`)
+    sideCountEl.textContent = String(rounds)
+  }
+
   const infoGroup = (title: string, rows: Array<[string, string]>, open = false) => {
     const details = document.createElement("details")
     details.className = "desk-info-group"
     details.open = open
-    const summary = document.createElement("summary")
-    summary.textContent = title
+    details.append(element("summary", "", title))
     const kv = document.createElement("dl")
     kv.className = "desk-kv"
-    for (const [key, value] of rows) {
-      const dt = document.createElement("dt")
-      dt.textContent = key
-      const dd = document.createElement("dd")
-      dd.textContent = value
-      kv.append(dt, dd)
+    for (const [key, value] of rows) kv.append(element("dt", "", key), element("dd", "", value))
+    details.append(kv)
+    return details
+  }
+
+  const statsGroup = () => {
+    const details = document.createElement("details")
+    details.className = "desk-info-group"
+    details.open = true
+    details.append(element("summary", "", "统计"))
+    const rows: Array<[string, string[]]> = [
+      ["轮 / 步", ["m-rounds", "m-steps"]],
+      ["速度", ["m-tps"]],
+      ["tokens", ["m-total"]],
+      ["缓存", ["m-cache"]],
+      ["上下文", ["m-context"]],
+    ]
+    for (const [label, classes] of rows) {
+      const row = element("div", "stat-row")
+      row.append(element("span", "stat-label", label))
+      for (const cls of classes) row.append(element("b", `stat-value ${cls}`, "0"))
+      details.append(row)
     }
-    details.append(summary, kv)
     return details
   }
 
   const renderInfo = () => {
     if (!info) return
     infoPane.innerHTML = ""
-    const mcpRows: Array<[string, string]> = info.mcp.length
-      ? info.mcp.map((server) => [server.id, server.ok ? `${server.tools} tools` : `失败：${server.error ?? "未知"}`])
-      : [["mcp", "—"]]
     infoPane.append(
+      statsGroup(),
       infoGroup(
         "模型",
         [
           ["provider", info.provider.name],
           ["model", info.model.id],
-          ["context", contextLabel(info.model.contextWindow)],
+          ["context", info.model.contextWindow ? formatTokens(info.model.contextWindow) : "—"],
           ["reasoning", info.model.reasoningEffort ?? "—"],
         ],
         true,
@@ -529,18 +487,23 @@ export function createDeskView(context: ViewContext): UiView {
         ["source", info.keySource],
         ["preview", info.keyPreview ? `···${info.keyPreview}` : "—"],
       ]),
-      infoGroup("MCP", mcpRows),
+      infoGroup(
+        "MCP",
+        info.mcp.length
+          ? info.mcp.map((server) => [server.id, server.ok ? `${server.tools} tools` : `失败：${server.error ?? "未知"}`])
+          : [["mcp", "—"]],
+      ),
       infoGroup("提示词", [
         ["jailbreak", info.jailbreak.enabled ? (info.jailbreak.injected ? "开 · 已注入" : "开 · 无文档") : "关"],
       ]),
       infoGroup("工作台", [["workspace", info.workspace || "—"]]),
     )
+    renderMetrics()
   }
 
   const renderHeader = () => {
     if (!info) return
-    crumbEl.textContent = title
-    chipEl.textContent = `${info.model.name} · ${contextLabel(info.model.contextWindow)}`
+    chipEl.textContent = `${info.model.name} · ${formatTokens(info.model.contextWindow ?? 0)}`
     const proxy = info.proxy.enabled ? info.proxy.url : "直连"
     proxyEl.textContent = `proxy ${proxy}`
     modelEl.textContent = info.model.id
@@ -549,23 +512,12 @@ export function createDeskView(context: ViewContext): UiView {
 
   const renderAll = () => {
     renderHeader()
+    renderSessions()
     renderTools()
     renderMCP()
     renderSkills()
     renderInfo()
-    renderMetrics()
   }
-
-  tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      tabs.forEach((entry) => entry.classList.toggle("on", entry === tab))
-      const active = tab.dataset.tab
-      toolsPane.hidden = active !== "tools"
-      mcpPane.hidden = active !== "mcp"
-      skillPane.hidden = active !== "skill"
-      infoPane.hidden = active !== "info"
-    })
-  })
 
   const view: UiView = {
     mount(next) {
@@ -578,7 +530,11 @@ export function createDeskView(context: ViewContext): UiView {
 
     updateInfo(next) {
       info = next
-      renderAll()
+      renderHeader()
+      renderTools()
+      renderMCP()
+      renderSkills()
+      renderInfo()
     },
 
     evidence(file) {
@@ -589,6 +545,7 @@ export function createDeskView(context: ViewContext): UiView {
     session(snapshot: SessionSnapshot, entries: SessionListEntry[], draft?: string) {
       activeId = snapshot.id
       title = snapshot.title || "工作台"
+      sessions = entries
       conversation.reset()
       for (const message of snapshot.messages) conversation.apply({ type: "message", message })
       conversation.setRunning(snapshot.status === "running")
@@ -604,8 +561,7 @@ export function createDeskView(context: ViewContext): UiView {
       runStart = 0
       runCompletion = 0
       tps = 0
-      renderSessions(entries)
-      renderHeader()
+      renderSessions()
       renderMetrics()
     },
 
@@ -639,13 +595,11 @@ export function createDeskView(context: ViewContext): UiView {
       if (event.type === "message") {
         if (event.message.role === "user") {
           rounds += 1
-          if (title === "工作台") {
-            title = event.message.content.slice(0, 24) || "工作台"
-            renderHeader()
-          }
+          if (title === "工作台") title = event.message.content.slice(0, 24) || "工作台"
         } else {
           steps += 1
         }
+        renderSessions()
         renderMetrics()
       }
       if (event.type === "tool-start") {
@@ -687,20 +641,8 @@ export function createDeskView(context: ViewContext): UiView {
     },
   }
 
-  sessionSelect.addEventListener("change", () => {
-    if (sessionSelect.value && sessionSelect.value !== activeId) actions.switchSession(sessionSelect.value)
-  })
-
   chipEl.addEventListener("click", actions.openSettings)
-  root.querySelector<HTMLButtonElement>(".desk-new")!.addEventListener("click", actions.reset)
-  root.querySelector<HTMLButtonElement>(".desk-delete")!.addEventListener("click", () => {
-    if (!activeId) return
-    if (!window.confirm("删除当前会话？此操作不可撤销。")) return
-    actions.deleteSession(activeId)
-  })
   root.querySelector<HTMLButtonElement>(".desk-settings")!.addEventListener("click", actions.openSettings)
-
-  hideTip()
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hideTip()
   })

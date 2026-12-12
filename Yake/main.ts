@@ -47,6 +47,9 @@ async function start(): Promise<void> {
   registerIpc(container, broadcast)
 
   const window = createWindow(APP_DIR)
+  window.webContents.on("console-message", (...args: unknown[]) => {
+    console.log("[renderer]", args.slice(1).map((value) => (typeof value === "object" ? JSON.stringify(value) : String(value))).join(" "))
+  })
 
   if (SMOKE) {
     window.webContents.once("did-finish-load", () => {
@@ -65,7 +68,7 @@ async function start(): Promise<void> {
           const smokeTab = process.env.YAKE_SMOKE_TAB
           if (smokeTab) {
             await window.webContents.executeJavaScript(
-              `document.querySelector('.desk-tab[data-tab=${JSON.stringify(smokeTab)}]')?.click()`,
+              `document.querySelector('.side-tab[data-side=${JSON.stringify(smokeTab)}]')?.click()`,
             )
             await new Promise((resolve) => setTimeout(resolve, 200))
           }
@@ -149,6 +152,7 @@ async function start(): Promise<void> {
                 dpr: window.devicePixelRatio,
                 body: body ? getComputedStyle(body).gridTemplateColumns : null,
                 left: body ? getComputedStyle(body).getPropertyValue("--dw-left") : null,
+                bootError: document.getElementById("boot-error")?.textContent ?? null,
               }
             })()`)
             console.log("[smoke] metrics", JSON.stringify(metrics))

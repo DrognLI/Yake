@@ -8,7 +8,7 @@
   "scripts": {
     "build:main": "esbuild Yake/main.ts --bundle --format=esm --platform=node --external:electron --external:undici --outfile=Yake/main.bundle.mjs --log-level=warning",
     "build:bridge": "esbuild Yake/UI/bridge.ts --bundle --format=cjs --platform=node --external:electron --outfile=Yake/UI/bridge.bundle.cjs --log-level=warning",
-    "build:ui": "esbuild Yake/UI/app.ts --bundle --format=esm --platform=browser --outfile=Yake/UI/app.bundle.js --log-level=warning",
+    "build:ui": "esbuild Yake/UI/app.ts --bundle --format=esm --platform=browser --outfile=Yake/UI/app.bundle.js --log-level=warning && esbuild Yake/UI/boot.ts --bundle --format=iife --platform=browser --outfile=Yake/UI/boot.bundle.js --log-level=warning",
     "build": "npm run build:main && npm run build:bridge && npm run build:ui",
     "dev": "npm run build && electron .",
     "smoke": "npm run build && xvfb-run -a electron . --no-sandbox --smoke",
