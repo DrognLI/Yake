@@ -430,6 +430,17 @@ export function createDeskView(context: ViewContext): UiView {
 
   const renderMCP = () => {
     mcpPane.innerHTML = ""
+    const bar = element("div", "desk-mcp-actions")
+    const reload = element("button", "mcp-reload", "重新连接") as HTMLButtonElement
+    reload.type = "button"
+    reload.addEventListener("click", () => {
+      reload.disabled = true
+      reload.textContent = "连接中…"
+      actions.reloadMcp()
+    })
+    bar.append(reload)
+    mcpPane.append(bar)
+
     if (!info?.mcp.length) {
       mcpPane.append(element("div", "desk-note", "没有配置 MCP。编辑 setting/Yake-Tool/MCPS/config.json 后重启。"))
       return
@@ -441,7 +452,10 @@ export function createDeskView(context: ViewContext): UiView {
       dot.classList.add(server.ok ? "ok" : "err")
       head.append(dot, element("b", "", server.id), element("span", "desk-note", server.ok ? `${server.tools} tools` : "失败"))
       card.append(head)
-      if (server.error) card.append(element("div", "desk-mcp-error", server.error))
+      if (server.error) {
+        card.append(element("div", "desk-mcp-error", server.error))
+        card.append(element("div", "desk-note", "确认命令与 venv 后可点上方「重新连接」。"))
+      }
       for (const tool of info.tools.filter((entry) => entry.startsWith(`${server.id}__`))) {
         card.append(element("div", "desk-mcp-tool", tool.slice(server.id.length + 2)))
       }

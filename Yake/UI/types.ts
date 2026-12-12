@@ -28,6 +28,7 @@ export type YakeBridge = {
     proxy?: { enabled?: boolean; url?: string }
   }) => Promise<IpcOk<{ info: AppInfo }> | IpcErr>
   testProxy: (url?: string) => Promise<{ ok: true; status: ProxyStatus } | IpcErr>
+  reloadMcp: () => Promise<IpcOk<{ info: AppInfo }> | IpcErr>
   onEvent: (handler: (event: AppEvent) => void) => () => void
 }
 

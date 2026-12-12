@@ -110,6 +110,7 @@ export type AppContainer = {
   revertMessage: (messageId: string) => void
   flush: () => Promise<void>
   dispose: () => Promise<void>
+  reloadMcp: () => Promise<McpServerStatus[]>
 }
 
 export type BootstrapResult = {
@@ -133,7 +134,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
   evidence.subscribe((data) => publish({ type: "evidence", evidence: data }))
 
   const skills = await listSkills().catch(() => [])
-  const mcp = await startMcpServers({
+  let mcp = await startMcpServers({
     root: rootDir(),
     configPath: path.join(settingDir(), "Yake-Tool", "MCPS", "config.json"),
   })
@@ -233,7 +234,11 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     .register(webSearchTool)
     .register(captureSiteTool)
     .register(evidenceWriteTool)
-  for (const tool of mcp.tools) registry.register(tool)
+
+  const attachMcp = () => {
+    for (const tool of mcp.tools) registry.register(tool)
+  }
+  attachMcp()
 
   const stored = await store.load()
   for (const data of stored) {
@@ -399,5 +404,18 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     flush: () => store.flush(),
 
     dispose: () => mcp.stop(),
+
+    reloadMcp: async () => {
+      await mcp.stop()
+      mcp = await startMcpServers({
+        root: rootDir(),
+        configPath: path.join(settingDir(), "Yake-Tool", "MCPS", "config.json"),
+      })
+      attachMcp()
+      for (const entry of mcp.status) {
+        console.log(`[mcp] ${entry.id}: ${entry.ok ? `${entry.tools} tools` : entry.error}`)
+      }
+      return mcp.status
+    },
   }
 }

@@ -69,6 +69,10 @@ async function start(): Promise<void> {
             const wait = Number(process.env.YAKE_SMOKE_WAIT ?? 800)
             await new Promise((resolve) => setTimeout(resolve, Number.isFinite(wait) ? wait : 800))
           }
+          if (process.env.YAKE_SMOKE_MCP_RELOAD) {
+            await window.webContents.executeJavaScript(`document.querySelector(".mcp-reload")?.click()`)
+            await new Promise((resolve) => setTimeout(resolve, 1200))
+          }
           if (process.env.YAKE_SMOKE_EXPAND_RAIL) {
             await window.webContents.executeJavaScript(`document.querySelector(".dr-expand")?.click()`)
             await new Promise((resolve) => setTimeout(resolve, 200))

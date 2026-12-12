@@ -81,6 +81,12 @@ const actions: ViewActions = {
   deleteSession: (id) => {
     void window.yake.deleteSession(id)
   },
+  reloadMcp: () => {
+    void window.yake.reloadMcp().then((result) => {
+      if (result.ok) applyInfo(result.info)
+      else view?.event({ type: "error", message: result.error })
+    })
+  },
   branch: (messageId) => {
     void window.yake.branchSession(messageId)
   },

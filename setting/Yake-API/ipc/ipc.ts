@@ -13,6 +13,7 @@ export const IPC = {
   reset: "yake:reset",
   update: "yake:update",
   proxyTest: "yake:proxy-test",
+  mcpReload: "yake:mcp-reload",
   session: "yake:session",
   evidence: "yake:evidence",
   sessionSwitch: "yake:session-switch",
@@ -77,6 +78,17 @@ export function registerIpc(container: AppContainer, publish: (event: AppEvent) 
   ipcMain.handle(IPC.update, async (_event, patch: unknown): Promise<IpcOk<{ info: AppInfo }> | IpcErr> => {
     try {
       const info = await container.update(sanitizePatch(patch))
+      publish({ type: "info", info })
+      return { ok: true, info }
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    }
+  })
+
+  ipcMain.handle(IPC.mcpReload, async (): Promise<IpcOk<{ info: AppInfo }> | IpcErr> => {
+    try {
+      await container.reloadMcp()
+      const info = container.info()
       publish({ type: "info", info })
       return { ok: true, info }
     } catch (error) {

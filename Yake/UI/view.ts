@@ -13,6 +13,7 @@ export type ViewActions = {
   openSettings: () => void
   switchSession: (id: string) => void
   deleteSession: (id: string) => void
+  reloadMcp: () => void
   branch: (messageId: string) => void
   revert: (messageId: string) => void
 }

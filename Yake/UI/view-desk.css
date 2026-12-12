@@ -867,6 +867,30 @@ body[data-view="desk"] {
 }
 
 /* MCP */
+.desk-mcp-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.mcp-reload {
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: #fff;
+  color: #3d4852;
+  font-size: 11px;
+}
+
+.mcp-reload:hover:not(:disabled) {
+  border-color: #0a63c9;
+  color: #0a63c9;
+}
+
+.mcp-reload:disabled {
+  opacity: 0.6;
+}
+
 .desk-mcp-server {
   margin-bottom: 8px;
   padding: 8px;

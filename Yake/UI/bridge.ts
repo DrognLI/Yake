@@ -16,6 +16,7 @@ const api = {
   revertMessage: (messageId: string) => ipcRenderer.invoke("yake:session-revert", messageId),
   update: (patch: Record<string, unknown>) => ipcRenderer.invoke("yake:update", patch),
   testProxy: (url?: string) => ipcRenderer.invoke("yake:proxy-test", url),
+  reloadMcp: () => ipcRenderer.invoke("yake:mcp-reload"),
   onEvent: (handler: (event: unknown) => void) => {
     const listener = (_event: unknown, payload: unknown) => handler(payload)
     ipcRenderer.on("yake:event", listener)

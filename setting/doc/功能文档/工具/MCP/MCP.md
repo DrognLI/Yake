@@ -136,6 +136,7 @@ curl 'URL' -X METHOD \
 | 现象 | 处理 |
 |------|------|
 | `[mcp] id: ... exited` | 看错误里的 stderr；先手动执行 `command args` |
+| 启动时连接失败（如 ENOENT） | 修好命令/venv 后点 MCP 标签右上角**重新连接**，不必重启应用 |
 | 初始化超时 | 调大 `initTimeoutMs`；首次导入可能较慢 |
 | 工具调用超时 | 调大 `timeoutMs`；浏览器启动/下载会超过默认值 |
 | 工具名冲突 | 改 `id`；工具名截断到 64 字符 |
