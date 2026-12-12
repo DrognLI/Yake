@@ -1203,3 +1203,91 @@ body[data-view="desk"] {
   border-color: var(--red);
   color: var(--red);
 }
+
+/* 工具分组 */
+.tool-group {
+  margin-bottom: 6px;
+  border: 1px solid #e3e8ec;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.tool-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.tool-group-head:hover {
+  background: #f4f6f8;
+}
+
+.tool-icon {
+  display: flex;
+  flex: none;
+  color: #66707a;
+}
+
+.tool-group-label {
+  flex: 1;
+  color: #33404c;
+  font-size: 12px;
+}
+
+.tool-group-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f4f6f8;
+  color: #8b949e;
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+
+.tool-chev {
+  width: 10px;
+  color: #8b949e;
+  font-size: 9px;
+}
+
+.tool-group-list {
+  padding: 4px 0;
+  border-top: 1px solid #eef1f4;
+}
+
+.tool-group-item {
+  padding: 4px 10px 4px 32px;
+  color: #66707a;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+/* MCP 工具折叠 */
+.desk-mcp-tools {
+  margin-top: 6px;
+  border-top: 1px solid #f0f3f5;
+}
+
+.desk-mcp-tools summary {
+  padding: 6px 0;
+  color: #8b949e;
+  font-size: 10.5px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.desk-mcp-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+.desk-mcp-tools summary::before {
+  content: "▸";
+  margin-right: 4px;
+  font-size: 9px;
+}
+
+.desk-mcp-tools[open] summary::before {
+  content: "▾";
+}

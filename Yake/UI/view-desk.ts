@@ -24,6 +24,25 @@ const TAG_CLASS = (tag: string): string => {
 
 const TRASH = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>`
 
+const ICONS = {
+  terminal:
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>',
+  browser:
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>',
+  search:
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  evidence:
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  plug: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>',
+} as const
+
+const BUILTIN_GROUPS: Array<{ id: string; label: string; icon: string; tools: string[] }> = [
+  { id: "terminal", label: "终端", icon: ICONS.terminal, tools: ["shell", "write", "read", "edit", "glob", "grep"] },
+  { id: "browser", label: "浏览器", icon: ICONS.browser, tools: [] },
+  { id: "search", label: "搜索", icon: ICONS.search, tools: ["websearch"] },
+  { id: "evidence", label: "证据", icon: ICONS.evidence, tools: ["capture_site", "evidence_write"] },
+]
+
 function element(tag: string, className = "", text = ""): HTMLElement {
   const node = document.createElement(tag)
   if (className) node.className = className
@@ -412,20 +431,65 @@ export function createDeskView(context: ViewContext): UiView {
   const formatTokens = (value: number): string =>
     value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)}M` : value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value)
 
+  const openToolGroups = new Set<string>()
+
   const renderTools = () => {
     toolsPane.innerHTML = ""
-    toolsPane.append(element("div", "desk-pane-head", `TOOLS · ${info?.tools.length ?? 0} · 调用 ${toolCount}`))
-    for (const tool of info?.tools ?? []) {
-      const row = element("div", "desk-tool-row")
-      const dot = element("span", "desk-dot")
-      if (tool === lastTool) dot.classList.add(lastStatus === "error" ? "err" : lastStatus === "ok" ? "ok" : "run")
-      const name = element("b", "", tool)
-      const note = element("span", "desk-note")
-      note.textContent = tool === lastTool ? (lastStatus === "running" ? "运行中" : lastStatus === "ok" ? "完成" : "失败") : ""
-      row.append(dot, name, note)
-      toolsPane.append(row)
+    const all = info?.tools ?? []
+    toolsPane.append(element("div", "desk-pane-head", `${all.length} tools · 调用 ${toolCount}`))
+
+    const groups: Array<{ id: string; label: string; icon: string; tools: string[] }> = []
+    for (const group of BUILTIN_GROUPS) {
+      if (!group.tools.length) continue
+      const tools = all.filter((tool) => group.tools.includes(tool))
+      if (tools.length) groups.push({ ...group, tools })
     }
-    if (!info?.tools.length) toolsPane.append(element("div", "desk-note", "未注册工具"))
+    for (const server of info?.mcp ?? []) {
+      const tools = all.filter((tool) => tool.startsWith(`${server.id}__`))
+      if (!tools.length) continue
+      groups.push({
+        id: `mcp:${server.id}`,
+        label: server.id === "camoufox" ? "浏览器" : server.id,
+        icon: server.id === "camoufox" ? ICONS.browser : ICONS.plug,
+        tools,
+      })
+    }
+    const covered = new Set(groups.flatMap((group) => group.tools))
+    const rest = all.filter((tool) => !covered.has(tool))
+    if (rest.length) groups.push({ id: "other", label: "其他", icon: ICONS.plug, tools: rest })
+
+    if (!groups.length) {
+      toolsPane.append(element("div", "desk-note", "未注册工具"))
+      return
+    }
+
+    for (const group of groups) {
+      const open = openToolGroups.has(group.id)
+      const box = element("div", `tool-group${open ? " open" : ""}`)
+      const head = element("div", "tool-group-head")
+      const icon = element("span", "tool-icon")
+      icon.innerHTML = group.icon
+      const label = element("span", "tool-group-label", group.label)
+      const count = element("span", "tool-group-count", String(group.tools.length))
+      const dot = element("span", "desk-dot")
+      if (lastTool && group.tools.includes(lastTool)) {
+        dot.classList.add(lastStatus === "error" ? "err" : lastStatus === "ok" ? "ok" : "run")
+      }
+      const chev = element("span", "tool-chev", open ? "▾" : "▸")
+      head.append(icon, label, count, dot, chev)
+      head.addEventListener("click", () => {
+        if (open) openToolGroups.delete(group.id)
+        else openToolGroups.add(group.id)
+        renderTools()
+      })
+      box.append(head)
+      if (open) {
+        const list = element("div", "tool-group-list")
+        for (const tool of group.tools) list.append(element("div", "tool-group-item", tool))
+        box.append(list)
+      }
+      toolsPane.append(box)
+    }
   }
 
   const renderMCP = () => {
@@ -456,8 +520,13 @@ export function createDeskView(context: ViewContext): UiView {
         card.append(element("div", "desk-mcp-error", server.error))
         card.append(element("div", "desk-note", "确认命令与 PYTHONPATH 后可点上方「重新连接」。"))
       }
-      for (const tool of info.tools.filter((entry) => entry.startsWith(`${server.id}__`))) {
-        card.append(element("div", "desk-mcp-tool", tool.slice(server.id.length + 2)))
+      const serverTools = info.tools.filter((entry) => entry.startsWith(`${server.id}__`))
+      if (serverTools.length) {
+        const details = document.createElement("details")
+        details.className = "desk-mcp-tools"
+        details.append(element("summary", "", `${serverTools.length} 个工具`))
+        for (const tool of serverTools) details.append(element("div", "desk-mcp-tool", tool.slice(server.id.length + 2)))
+        card.append(details)
       }
       mcpPane.append(card)
     }
