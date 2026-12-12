@@ -78,6 +78,7 @@ export type AppInfo = {
   tools: string[]
   mcp: McpServerStatus[]
   skills: SkillInfo[]
+  root: { enabled: boolean; configured: boolean }
   jailbreak: {
     enabled: boolean
     injected: boolean
@@ -182,6 +183,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       createdAt: session.createdAt,
       updatedAt: session.updatedAt,
       messages: session.messages,
+      metrics: session.metrics,
     })
   }
 
@@ -190,6 +192,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     createdAt?: number
     messages?: UiMessage[]
     title?: string
+    metrics?: Session["metrics"]
   }): Session {
     let self: Session
     const session = new Session(
@@ -200,7 +203,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       { id: seed?.id, createdAt: seed?.createdAt },
     )
     self = session
-    if (seed?.messages) session.restore(seed.messages, seed.title)
+    if (seed?.messages) session.restore(seed.messages, seed.title, seed.metrics)
     sessions.unshift(session)
     ensureEvidence(session.id)
     return session
@@ -265,6 +268,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       createdAt: data.createdAt,
       messages: data.messages,
       title: data.title,
+      metrics: data.metrics,
     })
     session.updatedAt = data.updatedAt
   }
@@ -290,6 +294,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
         model: config.model.id,
         tools: registry.names(),
         jailbreak: jailbreak?.text ?? null,
+        rootPassword: settings.root_inject === true ? (settings.root_password?.trim() || null) : null,
       }),
     getMaxSteps: () => settings.max_steps ?? 16,
   })
@@ -319,6 +324,10 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       tools: registry.names(),
       mcp: mcp.status,
       skills,
+      root: {
+        enabled: settings.root_inject === true,
+        configured: Boolean(settings.root_password?.trim()),
+      },
       jailbreak: {
         enabled: settings.jailbreak === true,
         injected: Boolean(jailbreak),

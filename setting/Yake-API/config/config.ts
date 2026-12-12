@@ -97,6 +97,10 @@ export type Settings = {
   workspace?: string
   /** 界面视图：blueprint 图纸 / case 档案 / desk 控制台。 */
   ui_view?: "blueprint" | "desk"
+  /** 是否把 root 密码注入提示词。 */
+  root_inject?: boolean
+  /** 本机 root 密码，明文存于 setting/settings.json（该文件不入库）。 */
+  root_password?: string
   /** 按 provider.id 存密钥；写入 setting/settings.json，优先级高于环境变量。 */
   api_keys?: Record<string, string>
   /** 本地代理；所有出站请求（模型与联网工具）都经过它。 */

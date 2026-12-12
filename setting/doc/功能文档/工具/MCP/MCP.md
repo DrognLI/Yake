@@ -23,7 +23,7 @@ MCP 工具和内置工具（`shell` / `read` / `write` / `grep` / `capture_site`
     {
       "id": "camoufox",
       "enabled": true,
-      "command": "python3",
+      "command": "/usr/bin/python3",
       "args": ["-m", "camoufox_reverse_mcp"],
       "cwd": "setting/Yake-Tool/MCPS",
       "env": {

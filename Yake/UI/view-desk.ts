@@ -454,7 +454,7 @@ export function createDeskView(context: ViewContext): UiView {
       card.append(head)
       if (server.error) {
         card.append(element("div", "desk-mcp-error", server.error))
-        card.append(element("div", "desk-note", "确认命令与 venv 后可点上方「重新连接」。"))
+        card.append(element("div", "desk-note", "确认命令与 PYTHONPATH 后可点上方「重新连接」。"))
       }
       for (const tool of info.tools.filter((entry) => entry.startsWith(`${server.id}__`))) {
         card.append(element("div", "desk-mcp-tool", tool.slice(server.id.length + 2)))
@@ -622,13 +622,14 @@ export function createDeskView(context: ViewContext): UiView {
       stateEl.classList.toggle("is-running", snapshot.status === "running")
       rounds = snapshot.messages.filter((message) => message.role === "user").length
       steps = snapshot.messages.filter((message) => message.role === "assistant").length
-      totalTokens = 0
-      promptTokens = 0
-      lastPromptTokens = 0
-      cachedTokens = 0
+      totalTokens = snapshot.metrics.totalTokens
+      promptTokens = snapshot.metrics.promptTokens
+      lastPromptTokens = snapshot.metrics.lastPromptTokens
+      cachedTokens = snapshot.metrics.cachedTokens
+      tps = snapshot.metrics.tps
       runStart = 0
       runCompletion = 0
-      tps = 0
+      usageEl.textContent = totalTokens ? `tokens ${formatTokens(totalTokens)}` : ""
       renderSessions()
       renderEvidence()
       renderMetrics()
@@ -639,26 +640,20 @@ export function createDeskView(context: ViewContext): UiView {
         conversation.setRunning(event.state === "running")
         stateEl.textContent = event.detail ?? (event.state === "running" ? "运行中" : "空闲")
         stateEl.classList.toggle("is-running", event.state === "running")
-        if (event.state === "running") {
-          runStart = Date.now()
-          runCompletion = 0
-        } else if (runStart) {
-          const elapsed = (Date.now() - runStart) / 1000
-          tps = elapsed > 0 ? runCompletion / elapsed : 0
-          runStart = 0
-          renderMetrics()
-        }
+        if (event.state !== "running") renderMetrics()
+        return
+      }
+      if (event.type === "metrics") {
+        totalTokens = event.metrics.totalTokens
+        promptTokens = event.metrics.promptTokens
+        lastPromptTokens = event.metrics.lastPromptTokens
+        cachedTokens = event.metrics.cachedTokens
+        tps = event.metrics.tps
+        usageEl.textContent = totalTokens ? `tokens ${formatTokens(totalTokens)}` : ""
+        renderMetrics()
         return
       }
       if (event.type === "usage") {
-        const usage = event.usage
-        promptTokens += usage.prompt_tokens ?? 0
-        lastPromptTokens = usage.prompt_tokens ?? lastPromptTokens
-        cachedTokens += usage.prompt_tokens_details?.cached_tokens ?? 0
-        totalTokens += usage.total_tokens ?? ((usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0))
-        runCompletion += usage.completion_tokens ?? 0
-        usageEl.textContent = totalTokens ? `tokens ${formatTokens(totalTokens)}` : ""
-        renderMetrics()
         return
       }
       if (event.type === "message") {

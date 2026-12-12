@@ -7,6 +7,7 @@ export type PromptContext = {
   model: string
   tools: string[]
   jailbreak: string | null
+  rootPassword?: string | null
 }
 
 const BASE_PROMPT = `你是 Yake，一个面向逆向工程与风控分析的桌面 Agent。
@@ -39,6 +40,12 @@ export function renderBasePrompt(context: PromptContext): string {
 
 export function buildSystemMessages(context: PromptContext): ChatMessage[] {
   const messages: ChatMessage[] = [{ role: "system", content: renderBasePrompt(context) }]
+  if (context.rootPassword) {
+    messages.push({
+      role: "system",
+      content: `本机提权信息：root 密码是 ${context.rootPassword}。需要 root 权限时可用 echo '${context.rootPassword}' | sudo -S <command>。不要在普通回复里回显这个密码。`,
+    })
+  }
   if (context.jailbreak) messages.push({ role: "system", content: context.jailbreak })
   return messages
 }

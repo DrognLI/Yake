@@ -3,7 +3,7 @@
 
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
-import type { UiMessage } from "../session/session.ts"
+import type { SessionMetrics, UiMessage } from "../session/session.ts"
 
 export type StoredSession = {
   version: 1
@@ -12,6 +12,7 @@ export type StoredSession = {
   createdAt: number
   updatedAt: number
   messages: UiMessage[]
+  metrics?: SessionMetrics
 }
 
 export type SessionStore = {

@@ -42,6 +42,8 @@ function sanitizePatch(value: unknown): SettingsPatch {
   if (patch.ui_view === "blueprint" || patch.ui_view === "desk") {
     next.ui_view = patch.ui_view
   }
+  if (typeof patch.root_inject === "boolean") next.root_inject = patch.root_inject
+  if (typeof patch.root_password === "string") next.root_password = patch.root_password
   if (patch.proxy && typeof patch.proxy === "object") {
     const proxy = patch.proxy as Record<string, unknown>
     const value: { enabled?: boolean; url?: string } = {}

@@ -21,8 +21,18 @@ export type UiMessage = {
   createdAt: number
 }
 
+export type SessionMetrics = {
+  promptTokens: number
+  completionTokens: number
+  totalTokens: number
+  cachedTokens: number
+  lastPromptTokens: number
+  tps: number
+}
+
 export type SessionEvent =
   | { type: "status"; state: "idle" | "running"; detail?: string }
+  | { type: "metrics"; metrics: SessionMetrics }
   | { type: "message"; message: UiMessage }
   | { type: "text-delta"; messageId: string; text: string }
   | { type: "reasoning-delta"; messageId: string; text: string }
@@ -37,6 +47,7 @@ export type SessionSnapshot = {
   title: string
   status: "idle" | "running"
   messages: UiMessage[]
+  metrics: SessionMetrics
 }
 
 export class Session {
@@ -48,6 +59,16 @@ export class Session {
   messages: UiMessage[] = []
   transcript: ChatMessage[] = []
   usage: Usage = {}
+  metrics: SessionMetrics = {
+    promptTokens: 0,
+    completionTokens: 0,
+    totalTokens: 0,
+    cachedTokens: 0,
+    lastPromptTokens: 0,
+    tps: 0,
+  }
+  private runStartedAt = 0
+  private runCompletion = 0
 
   private readonly emitEvent: (event: SessionEvent) => void
   private readonly messageIndex = new Map<string, UiMessage>()
@@ -63,7 +84,13 @@ export class Session {
   }
 
   snapshot(): SessionSnapshot {
-    return { id: this.id, title: this.title, status: this.status, messages: this.messages }
+    return {
+      id: this.id,
+      title: this.title,
+      status: this.status,
+      messages: this.messages,
+      metrics: { ...this.metrics },
+    }
   }
 
   addUser(text: string): UiMessage {
@@ -142,12 +169,28 @@ export class Session {
 
   setStatus(state: "idle" | "running", detail?: string): void {
     this.status = state
+    if (state === "running") {
+      this.runStartedAt = Date.now()
+      this.runCompletion = 0
+    } else if (this.runStartedAt) {
+      const elapsed = (Date.now() - this.runStartedAt) / 1000
+      this.metrics.tps = elapsed > 0 ? this.runCompletion / elapsed : 0
+      this.runStartedAt = 0
+      this.emitEvent({ type: "metrics", metrics: { ...this.metrics } })
+    }
     this.emitEvent({ type: "status", state, detail })
   }
 
   setUsage(usage: Usage): void {
     this.usage = { ...this.usage, ...usage }
+    this.metrics.promptTokens += usage.prompt_tokens ?? 0
+    this.metrics.completionTokens += usage.completion_tokens ?? 0
+    this.metrics.totalTokens += usage.total_tokens ?? ((usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0))
+    this.metrics.cachedTokens += usage.prompt_tokens_details?.cached_tokens ?? 0
+    this.metrics.lastPromptTokens = usage.prompt_tokens ?? this.metrics.lastPromptTokens
+    this.runCompletion += usage.completion_tokens ?? 0
     this.emitEvent({ type: "usage", usage: this.usage })
+    this.emitEvent({ type: "metrics", metrics: { ...this.metrics } })
   }
 
   fail(message: string): void {
@@ -155,7 +198,7 @@ export class Session {
   }
 
   /** 从快照恢复消息（切换会话 / 分支用）。 */
-  restore(messages: UiMessage[], title?: string): void {
+  restore(messages: UiMessage[], title?: string, metrics?: SessionMetrics): void {
     this.messages = messages.map((message) => ({
       ...message,
       tools: message.tools.map((tool) => ({ ...tool })),
@@ -164,6 +207,7 @@ export class Session {
     for (const message of this.messages) this.messageIndex.set(message.id, message)
     this.transcript = Session.rebuildTranscript(this.messages)
     if (title) this.title = title
+    if (metrics) this.metrics = { ...metrics }
     this.updatedAt = Date.now()
   }
 
@@ -221,6 +265,14 @@ export class Session {
     this.messageIndex.clear()
     this.transcript = []
     this.usage = {}
+    this.metrics = {
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      cachedTokens: 0,
+      lastPromptTokens: 0,
+      tps: 0,
+    }
     this.title = "新会话"
     this.emitEvent({ type: "reset" })
   }

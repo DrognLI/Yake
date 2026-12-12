@@ -88,6 +88,8 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                                     ui_view: "desk" | "blueprint"   界面视图，默认 desk
                                     api_keys: { "<provider.id>": "<key>" }   密钥持久化，优先级高于环境变量
                                     proxy: { "enabled": bool, "url": "http://127.0.0.1:7890" }
+                                    root_inject: bool                        是否注入 root 密码到提示词
+                                    root_password: string                    本机 root 密码（settings.json 不入库）
                               密钥来源：settings.api_keys > 环境变量 api_key_env > dafault-config 的 api_key；
                               dafault-config 里仍然不放密钥。
 

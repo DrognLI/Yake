@@ -10,6 +10,8 @@ export type SettingsPatch = {
   max_retries?: number
   apiKey?: string
   ui_view?: "blueprint" | "desk"
+  root_inject?: boolean
+  root_password?: string
   proxy?: { enabled?: boolean; url?: string }
 }
 
@@ -96,6 +98,15 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
             <div class="jailbreak-docs"></div>
+
+            <label class="switch-row">
+              <span class="switch-label">root 注入</span>
+              <input class="root-toggle" type="checkbox" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+            <input class="key-input root-input" type="password" autocomplete="off" spellcheck="false" placeholder="root 密码；留空表示不修改" />
+            <div class="key-meta root-meta"></div>
+            <button class="key-clear root-clear" type="button">清除 root 密码</button>
           </section>
 
           <section class="settings-panel" data-panel="runtime">
@@ -133,6 +144,10 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
   const modelMeta = backdrop.querySelector<HTMLElement>(".model-meta")!
   const jailbreakToggle = backdrop.querySelector<HTMLInputElement>(".jailbreak-toggle")!
   const jailbreakDocs = backdrop.querySelector<HTMLElement>(".jailbreak-docs")!
+  const rootToggle = backdrop.querySelector<HTMLInputElement>(".root-toggle")!
+  const rootInput = backdrop.querySelector<HTMLInputElement>(".root-input")!
+  const rootMeta = backdrop.querySelector<HTMLElement>(".root-meta")!
+  const rootClear = backdrop.querySelector<HTMLButtonElement>(".root-clear")!
   const proxyToggle = backdrop.querySelector<HTMLInputElement>(".proxy-toggle")!
   const proxyInput = backdrop.querySelector<HTMLInputElement>(".proxy-input")!
   const proxyTest = backdrop.querySelector<HTMLButtonElement>(".proxy-test")!
@@ -245,6 +260,10 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
     proxyToggle.checked = next.proxy.enabled
     if (document.activeElement !== proxyInput) proxyInput.value = next.proxy.url
 
+    rootToggle.checked = next.root.enabled
+    rootMeta.textContent = next.root.configured ? "已保存 root 密码；留空保存不会修改。" : "未保存 root 密码。"
+    rootClear.disabled = !next.root.configured
+
     jailbreakToggle.checked = next.jailbreak.enabled
     jailbreakToggle.disabled = next.jailbreak.available.length === 0
     jailbreakDocs.textContent = next.jailbreak.available.length
@@ -281,6 +300,7 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
       const saved = await handlers.save(patch)
       if (saved) {
         keyInput.value = ""
+        rootInput.value = ""
         keyInput.type = "password"
         keyReveal.textContent = "显示"
         setHint("已保存")
@@ -303,6 +323,10 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
 
   keyClear.addEventListener("click", () => {
     void persist({ apiKey: "" })
+  })
+
+  rootClear.addEventListener("click", () => {
+    void persist({ root_password: "" })
   })
 
   proxyTest.addEventListener("click", async () => {
@@ -334,10 +358,13 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
       max_steps: Number(stepsInput.value) || 16,
       max_retries: Math.min(5, Math.max(0, Number(retryInput.value) || 0)),
       ui_view: viewSelect.value as SettingsPatch["ui_view"],
+      root_inject: rootToggle.checked,
       proxy: { enabled: proxyToggle.checked, url: proxyInput.value.trim() },
     }
     const key = keyInput.value.trim()
     if (key) patch.apiKey = key
+    const root = rootInput.value.trim()
+    if (root) patch.root_password = root
     void persist(patch)
   })
 
