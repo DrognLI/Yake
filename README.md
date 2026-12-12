@@ -56,7 +56,8 @@ npm run smoke      # xvfb 桌面冒烟，截图 /tmp/yake-smoke.png
 ```bash
 cd setting/Yake-Tool/MCPS
 pip install --user "mcp>=1.29,<2" esprima
-# 配置里 command=python3，env.PYTHONPATH 指向 camoufox-reverse/src
+# 配置为 opencode 的 mcp.<name> 形式，command=["/usr/bin/python3", ...]，
+# environment.PYTHONPATH 指向 camoufox-reverse/src
 # 没有浏览器时再执行：python3 -m camoufox fetch
 ```
 

@@ -148,6 +148,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
   const skills = await listSkills().catch(() => [])
   let mcp = await startMcpServers({
     root: rootDir(),
+    workspace,
     configPath: path.join(settingDir(), "Yake-Tool", "MCPS", "config.json"),
   })
   for (const entry of mcp.status) {
@@ -444,6 +445,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       await mcp.stop()
       mcp = await startMcpServers({
         root: rootDir(),
+        workspace,
         configPath: path.join(settingDir(), "Yake-Tool", "MCPS", "config.json"),
       })
       attachMcp()

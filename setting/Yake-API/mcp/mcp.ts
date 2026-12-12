@@ -1,12 +1,41 @@
-// MCP 客户端：读取 setting/Yake-Tool/MCPS/config.json，启动 stdio 服务，
-// 把 MCP 工具注册成 Yake 工具。只实现 tools/*（最常用的一层）。
+// MCP 客户端：读取 setting/Yake-Tool/MCPS/config.json，启动 stdio 服务，把工具注册成 Yake 工具。
+// 配置形式移植自 opencode：mcp.<name> = { type: "local" | "remote", command: string[], environment, timeout }。
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
-import { readFile } from "node:fs/promises"
+import { access, readFile } from "node:fs/promises"
 import path from "node:path"
 import type { ToolDefinition } from "../tool-registry/tool-registry.ts"
 
-export type McpServerConfig = {
+export type McpTimeoutConfig = {
+  /** 建立连接与 initialize 的超时 */
+  startup?: number
+  /** tools/list 等发现请求的超时 */
+  catalog?: number
+  /** tools/call 的超时 */
+  execution?: number
+}
+
+export type McpLocalConfig = {
+  type: "local"
+  command: string[]
+  cwd?: string
+  environment?: Record<string, string>
+  disabled?: boolean
+  timeout?: McpTimeoutConfig
+}
+
+export type McpRemoteConfig = {
+  type: "remote"
+  url: string
+  headers?: Record<string, string>
+  disabled?: boolean
+  timeout?: McpTimeoutConfig
+}
+
+export type McpServerEntry = McpLocalConfig | McpRemoteConfig
+
+/** 旧版数组格式，保留兼容 */
+export type LegacyServerConfig = {
   id: string
   enabled?: boolean
   command: string
@@ -19,7 +48,9 @@ export type McpServerConfig = {
 
 export type McpConfig = {
   version?: number
-  servers?: McpServerConfig[]
+  timeout?: McpTimeoutConfig
+  mcp?: Record<string, McpServerEntry>
+  servers?: LegacyServerConfig[]
 }
 
 export type McpToolInfo = {
@@ -51,16 +82,32 @@ type JsonRpcMessage = {
   error?: { code?: number; message?: string; data?: unknown }
 }
 
-const DEFAULT_INIT_TIMEOUT = 30_000
-const DEFAULT_CALL_TIMEOUT = 180_000
+type ResolvedServer = {
+  id: string
+  command: string
+  args: string[]
+  cwd: string
+  env: Record<string, string>
+  initTimeoutMs: number
+  catalogTimeoutMs: number
+  timeoutMs: number
+  remote?: string
+}
+
+const DEFAULT_STARTUP = 30_000
+const DEFAULT_CATALOG = 30_000
+const DEFAULT_EXECUTION = 180_000
 
 function sanitizeName(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 48)
 }
 
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
 class StdioClient {
-  private readonly config: McpServerConfig
-  private readonly cwd: string
+  private readonly server: ResolvedServer
   private child: ChildProcessWithoutNullStreams | null = null
   private buffer = ""
   private nextId = 1
@@ -70,9 +117,8 @@ class StdioClient {
   >()
   private stderr = ""
 
-  constructor(config: McpServerConfig, cwd: string) {
-    this.config = config
-    this.cwd = cwd
+  constructor(server: ResolvedServer) {
+    this.server = server
   }
 
   get pid(): number | undefined {
@@ -80,9 +126,9 @@ class StdioClient {
   }
 
   async connect(): Promise<void> {
-    const child = spawn(this.config.command, this.config.args ?? [], {
-      cwd: this.config.cwd || this.cwd,
-      env: { ...process.env, ...(this.config.env ?? {}) },
+    const child = spawn(this.server.command, this.server.args, {
+      cwd: this.server.cwd,
+      env: { ...process.env, ...this.server.env },
       stdio: ["pipe", "pipe", "pipe"],
     })
     this.child = child
@@ -96,10 +142,9 @@ class StdioClient {
     child.on("error", (error) => this.failAll(error))
     child.on("exit", (code, signal) => {
       const suffix = this.stderr.trim() ? `\n${this.stderr.trim().slice(-2000)}` : ""
-      this.failAll(new Error(`MCP ${this.config.id} exited (${code ?? signal ?? "unknown"})${suffix}`))
+      this.failAll(new Error(`MCP ${this.server.id} exited (${code ?? signal ?? "unknown"})${suffix}`))
     })
 
-    const initTimeout = this.config.initTimeoutMs ?? DEFAULT_INIT_TIMEOUT
     await this.request(
       "initialize",
       {
@@ -107,7 +152,7 @@ class StdioClient {
         capabilities: {},
         clientInfo: { name: "yake", version: "0.1.0" },
       },
-      initTimeout,
+      this.server.initTimeoutMs,
     )
     this.notify("notifications/initialized")
   }
@@ -116,7 +161,7 @@ class StdioClient {
     const tools: McpToolInfo[] = []
     let cursor: string | undefined
     for (let page = 0; page < 20; page++) {
-      const result = (await this.request("tools/list", cursor ? { cursor } : {}, this.config.initTimeoutMs ?? DEFAULT_INIT_TIMEOUT)) as {
+      const result = (await this.request("tools/list", cursor ? { cursor } : {}, this.server.catalogTimeoutMs)) as {
         tools?: McpToolInfo[]
         nextCursor?: string
       }
@@ -128,11 +173,7 @@ class StdioClient {
   }
 
   async call(name: string, args: Record<string, unknown>): Promise<unknown> {
-    return this.request(
-      "tools/call",
-      { name, arguments: args },
-      this.config.timeoutMs ?? DEFAULT_CALL_TIMEOUT,
-    )
+    return this.request("tools/call", { name, arguments: args }, this.server.timeoutMs)
   }
 
   close(): Promise<void> {
@@ -170,7 +211,7 @@ class StdioClient {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id)
-        reject(new Error(`MCP ${this.config.id} ${method} 超时（${timeoutMs}ms）`))
+        reject(new Error(`MCP ${this.server.id} ${method} 超时（${timeoutMs}ms）`))
       }, timeoutMs)
       this.pending.set(id, { resolve, reject, timer })
       try {
@@ -184,7 +225,7 @@ class StdioClient {
   }
 
   private write(message: JsonRpcMessage): void {
-    if (!this.child?.stdin.writable) throw new Error(`MCP ${this.config.id} stdin 不可写`)
+    if (!this.child?.stdin.writable) throw new Error(`MCP ${this.server.id} stdin 不可写`)
     this.child.stdin.write(`${JSON.stringify(message)}\n`)
   }
 
@@ -208,7 +249,6 @@ class StdioClient {
     }
 
     if (message.id !== undefined && message.method) {
-      // 服务端发来的请求：目前只支持 ping。
       if (message.method === "ping") this.write({ jsonrpc: "2.0", id: message.id, result: {} })
       else
         this.write({
@@ -241,15 +281,70 @@ function resultText(result: unknown): string {
   if (!result || typeof result !== "object") return JSON.stringify(result)
   const record = result as { content?: Array<Record<string, unknown>>; isError?: boolean }
   if (!Array.isArray(record.content)) return JSON.stringify(result)
-  const parts = record.content.map((item) => {
-    if (item.type === "text" && typeof item.text === "string") return item.text
-    return JSON.stringify(item)
-  })
-  return parts.join("\n")
+  return record.content
+    .map((item) => (item.type === "text" && typeof item.text === "string" ? item.text : JSON.stringify(item)))
+    .join("\n")
+}
+
+function resolveCwd(value: string | undefined, base: string): string {
+  if (!value) return base
+  return path.isAbsolute(value) ? value : path.resolve(base, value)
+}
+
+function resolveConfig(config: McpConfig, options: { root: string; workspace: string }): ResolvedServer[] {
+  const servers: ResolvedServer[] = []
+  const defaults = config.timeout ?? {}
+
+  for (const [id, entry] of Object.entries(config.mcp ?? {})) {
+    if (entry.disabled === true) continue
+    if (entry.type === "remote") {
+      servers.push({
+        id,
+        command: "",
+        args: [],
+        cwd: options.workspace,
+        env: {},
+        initTimeoutMs: 0,
+        catalogTimeoutMs: 0,
+        timeoutMs: 0,
+        remote: entry.url,
+      })
+      continue
+    }
+    const [command, ...args] = entry.command
+    if (!command) continue
+    servers.push({
+      id,
+      command,
+      args,
+      // opencode 的 cwd 相对 workspace；这里保持同样语义，缺省用 workspace。
+      cwd: resolveCwd(entry.cwd, options.workspace),
+      env: entry.environment ?? {},
+      initTimeoutMs: entry.timeout?.startup ?? defaults.startup ?? DEFAULT_STARTUP,
+      catalogTimeoutMs: entry.timeout?.catalog ?? defaults.catalog ?? DEFAULT_CATALOG,
+      timeoutMs: entry.timeout?.execution ?? defaults.execution ?? DEFAULT_EXECUTION,
+    })
+  }
+
+  for (const server of config.servers ?? []) {
+    if (server.enabled === false) continue
+    servers.push({
+      id: server.id,
+      command: server.command,
+      args: server.args ?? [],
+      cwd: resolveCwd(server.cwd, options.root),
+      env: server.env ?? {},
+      initTimeoutMs: server.initTimeoutMs ?? DEFAULT_STARTUP,
+      catalogTimeoutMs: server.initTimeoutMs ?? DEFAULT_CATALOG,
+      timeoutMs: server.timeoutMs ?? DEFAULT_EXECUTION,
+    })
+  }
+  return servers
 }
 
 export async function startMcpServers(options: {
   root: string
+  workspace: string
   configPath: string
 }): Promise<McpManager> {
   let config: McpConfig = {}
@@ -263,35 +358,51 @@ export async function startMcpServers(options: {
   const tools: ToolDefinition[] = []
   const status: McpServerStatus[] = []
 
-  for (const server of config.servers ?? []) {
-    if (server.enabled === false) continue
-    if (!server.id || !server.command) {
-      status.push({ id: server.id ?? "(unknown)", ok: false, tools: 0, error: "缺少 id 或 command" })
+  for (const server of resolveConfig(config, options)) {
+    if (server.remote) {
+      status.push({ id: server.id, ok: false, tools: 0, error: `remote MCP 暂未支持：${server.remote}` })
       continue
     }
 
-    const command = path.isAbsolute(server.command)
-      ? server.command
-      : server.command.startsWith("./") || server.command.includes("/")
-        ? path.resolve(options.root, server.command)
-        : server.command
-    const cwd = server.cwd ? path.resolve(options.root, server.cwd) : options.root
-    const client = new StdioClient({ ...server, command }, cwd)
+    // 预检：命令与工作目录是否存在，避免只报一个 ENOENT。
+    if (path.isAbsolute(server.command)) {
+      try {
+        await access(server.command)
+      } catch {
+        status.push({
+          id: server.id,
+          ok: false,
+          tools: 0,
+          error: `命令不存在：${server.command}（cwd=${server.cwd}）`,
+        })
+        continue
+      }
+    }
+    try {
+      await access(server.cwd)
+    } catch {
+      status.push({
+        id: server.id,
+        ok: false,
+        tools: 0,
+        error: `工作目录不存在：${server.cwd}`,
+      })
+      continue
+    }
 
+    const client = new StdioClient(server)
     try {
       await client.connect()
       const list = await client.listTools()
       const prefix = sanitizeName(server.id)
       for (const tool of list) {
         const name = `${prefix}__${sanitizeName(tool.name)}`.slice(0, 64)
-        const description = tool.description ?? tool.name
         tools.push({
           name,
-          description: `[MCP ${server.id}] ${description}`,
+          description: `[MCP ${server.id}] ${tool.description ?? tool.name}`,
           parameters: (tool.inputSchema as Record<string, unknown>) ?? { type: "object", properties: {} },
           async execute(rawInput) {
-            const args =
-              rawInput && typeof rawInput === "object" ? (rawInput as Record<string, unknown>) : {}
+            const args = rawInput && typeof rawInput === "object" ? (rawInput as Record<string, unknown>) : {}
             const result = (await client.call(tool.name, args)) as { isError?: boolean }
             const text = resultText(result)
             if (result?.isError) throw new Error(text || `MCP ${server.id}/${tool.name} 返回错误`)
@@ -307,7 +418,7 @@ export async function startMcpServers(options: {
         id: server.id,
         ok: false,
         tools: 0,
-        error: error instanceof Error ? error.message : String(error),
+        error: `${describe(error)}（command=${server.command} cwd=${server.cwd}）`,
       })
     }
   }

@@ -5,7 +5,7 @@
 // 参考：opencode packages/ai/src/protocols/openai-chat.ts、openai-responses.ts
 
 import type { RuntimeConfig } from "../config/config.ts"
-import { proxyFetch } from "../http/http.ts"
+import { proxyFetch, proxyState } from "../http/http.ts"
 
 export type ToolCall = {
   id: string
@@ -117,8 +117,12 @@ async function postJson(
 
   const cause = (lastError as { cause?: { code?: string; message?: string } }).cause
   const suffix = cause?.code ?? cause?.message
+  const proxyHint =
+    proxyState().active && (cause?.code === "ECONNREFUSED" || suffix === "ECONNREFUSED")
+      ? "（本地代理未启动或端口不对）"
+      : ""
   throw new ProviderError(
-    `请求模型失败：${(lastError as Error)?.message ?? String(lastError)}${suffix ? ` (${suffix})` : ""}`,
+    `请求模型失败：${(lastError as Error)?.message ?? String(lastError)}${suffix ? ` (${suffix})` : ""}${proxyHint}`,
   )
 }
 

@@ -16,39 +16,46 @@ MCP 工具和内置工具（`shell` / `read` / `write` / `grep` / `capture_site`
 
 ## 2. 配置格式
 
+配置形式移植自 opencode 的 `mcp.<name>`：
+
 ```json
 {
   "version": 1,
-  "servers": [
-    {
-      "id": "camoufox",
-      "enabled": true,
-      "command": "/usr/bin/python3",
-      "args": ["-m", "camoufox_reverse_mcp"],
-      "cwd": "setting/Yake-Tool/MCPS",
-      "env": {
-        "PYTHONPATH": "/path/to/Yake/setting/Yake-Tool/MCPS/camoufox-reverse/src",
-        "CAMOUFOX_EXECUTABLE_PATH": "/path/to/camoufox"
+  "timeout": { "startup": 60000, "catalog": 30000, "execution": 240000 },
+  "mcp": {
+    "camoufox": {
+      "type": "local",
+      "command": ["/usr/bin/python3", "-m", "camoufox_reverse_mcp"],
+      "cwd": "/home/kali/桌面/Yake/setting/Yake-Tool/MCPS",
+      "environment": {
+        "PYTHONPATH": "/home/kali/桌面/Yake/setting/Yake-Tool/MCPS/camoufox-reverse/src",
+        "CAMOUFOX_EXECUTABLE_PATH": "/home/kali/指纹浏览器/Camoufox/camoufox"
       },
-      "initTimeoutMs": 60000,
-      "timeoutMs": 240000
+      "disabled": false,
+      "timeout": { "startup": 60000, "execution": 240000 }
     }
-  ]
+  }
 }
 ```
 
-字段：
+字段（与 opencode 一致）：
 
 | 字段 | 说明 |
 |------|------|
-| `id` | 唯一标识，同时作为工具前缀；只用字母数字、`_`、`-` |
-| `enabled` | false 时跳过 |
-| `command` | 可执行文件；含 `/` 时相对项目根解析 |
-| `args` | 启动参数 |
-| `cwd` | 工作目录，相对项目根 |
-| `env` | 追加环境变量 |
-| `initTimeoutMs` | 初始化 + tools/list 超时，默认 30s |
-| `timeoutMs` | 单次 tools/call 超时，默认 180s |
+| `type` | `local` 或 `remote`；当前只实现 `local` |
+| `command` | 数组：第一项是可执行文件，其余是参数 |
+| `cwd` | 工作目录；相对路径按 workspace 解析，建议写绝对路径 |
+| `environment` | 追加环境变量 |
+| `disabled` | true 时跳过 |
+| `timeout.startup` | 建立连接 + initialize |
+| `timeout.catalog` | tools/list 等发现请求 |
+| `timeout.execution` | tools/call |
+
+顶层的 `timeout` 作为所有 server 的默认值，单个 server 可覆盖。
+
+旧的 `servers: [{ id, command, args, ... }]` 数组格式仍兼容，不需要改老配置。
+
+启动时会先检查命令与 cwd 是否存在，错误里会带上 `command=... cwd=...`。
 
 改完配置重启 Yake 生效。启动日志会打印：
 
