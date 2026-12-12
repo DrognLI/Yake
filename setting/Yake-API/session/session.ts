@@ -189,6 +189,10 @@ export class Session {
     this.metrics.cachedTokens += usage.prompt_tokens_details?.cached_tokens ?? 0
     this.metrics.lastPromptTokens = usage.prompt_tokens ?? this.metrics.lastPromptTokens
     this.runCompletion += usage.completion_tokens ?? 0
+    if (this.runStartedAt) {
+      const elapsed = (Date.now() - this.runStartedAt) / 1000
+      this.metrics.tps = elapsed > 0 ? this.runCompletion / elapsed : 0
+    }
     this.emitEvent({ type: "usage", usage: this.usage })
     this.emitEvent({ type: "metrics", metrics: { ...this.metrics } })
   }

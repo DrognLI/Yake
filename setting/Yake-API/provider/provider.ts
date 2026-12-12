@@ -225,13 +225,15 @@ async function* streamChatCompletions(
   options: StreamOptions,
 ): AsyncGenerator<ProviderDelta> {
   const response = await postJson(endpoint, buildChatBody(config, messages, tools), config, options.sessionId, options.signal)
+  let latestUsage: Usage | undefined
 
   for await (const frame of readSse(response)) {
     if (frame.data === "[DONE]") continue
     const payload = parseJson(frame.data) as ChatPayload | undefined
     if (!payload) continue
 
-    if (payload.usage) yield { type: "usage", usage: payload.usage }
+    // 部分网关会在每个 chunk 重复带 usage，只保留最后一次，结束时统一发一次。
+    if (payload.usage) latestUsage = payload.usage
 
     const choice = payload.choices?.[0]
     if (!choice) continue
@@ -253,6 +255,8 @@ async function* streamChatCompletions(
 
     if (choice.finish_reason) yield { type: "finish", reason: choice.finish_reason }
   }
+
+  if (latestUsage) yield { type: "usage", usage: latestUsage }
 }
 
 // ---------- responses ----------

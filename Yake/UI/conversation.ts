@@ -45,6 +45,7 @@ type MessageNode = {
   reasoning?: HTMLDetailsElement
   reasoningText?: HTMLElement
   tools?: HTMLElement
+  pending?: HTMLElement
   toolNodes: Map<string, ToolNode>
 }
 
@@ -135,10 +136,15 @@ export function createConversation(options: ConversationOptions): Conversation {
     const content = document.createElement("div")
     content.className = "msg-content md"
 
+    const pending = document.createElement("div")
+    pending.className = "msg-pending"
+    pending.hidden = true
+    pending.innerHTML = `<span class="pending-dot"></span><span class="pending-dot"></span><span class="pending-dot"></span><span class="pending-text">等待模型响应…</span>`
+
     const tools = document.createElement("div")
     tools.className = "tools"
 
-    root.append(reasoning, content, tools)
+    root.append(reasoning, content, pending, tools)
     thread.append(root)
     return {
       root,
@@ -149,6 +155,7 @@ export function createConversation(options: ConversationOptions): Conversation {
       reasoning,
       reasoningText,
       tools,
+      pending,
       toolNodes: new Map(),
     }
   }
@@ -329,6 +336,7 @@ export function createConversation(options: ConversationOptions): Conversation {
       if (message.role === "assistant") {
         existing.raw = message.content
         renderNode(existing)
+        if (existing.pending && message.content) existing.pending.hidden = true
       } else if (message.content) {
         existing.content.textContent = message.content
       }
@@ -340,7 +348,10 @@ export function createConversation(options: ConversationOptions): Conversation {
 
     // 回放快照时补齐正文、思考与工具结果。
     if (message.role === "user" && message.content) node.content.textContent = message.content
-    if (message.role === "assistant") renderNode(node)
+    if (message.role === "assistant") {
+      renderNode(node)
+      if (node.pending) node.pending.hidden = !running || Boolean(message.content)
+    }
     if (message.reasoning && node.reasoning && node.reasoningText) {
       node.reasoning.hidden = false
       node.reasoningText.textContent = message.reasoning
@@ -372,6 +383,7 @@ export function createConversation(options: ConversationOptions): Conversation {
           if (node) {
             const stick = nearBottom(thread)
             node.raw += event.text
+            if (node.pending) node.pending.hidden = true
             scheduleRender(node)
             scrollIfNeeded(stick)
           }
@@ -381,6 +393,7 @@ export function createConversation(options: ConversationOptions): Conversation {
           const node = nodes.get(event.messageId)
           if (node?.reasoning && node.reasoningText) {
             node.reasoning.hidden = false
+            if (node.pending) node.pending.hidden = true
             const stick = nearBottom(thread)
             node.reasoningText.append(document.createTextNode(event.text))
             scrollIfNeeded(stick)
@@ -391,6 +404,7 @@ export function createConversation(options: ConversationOptions): Conversation {
           const node = nodes.get(event.messageId)
           if (node) {
             const stick = nearBottom(thread)
+            if (node.pending) node.pending.hidden = true
             createTool(node, event.callId, event.name, event.input)
             scrollIfNeeded(stick)
           }
@@ -440,6 +454,9 @@ export function createConversation(options: ConversationOptions): Conversation {
       refreshButtons()
       for (const node of nodes.values()) node.root.classList.remove("is-streaming")
       if (next && lastAssistant) lastAssistant.root.classList.add("is-streaming")
+      if (!next) {
+        for (const node of nodes.values()) if (node.pending) node.pending.hidden = true
+      }
       if (!next) {
         for (const node of nodes.values()) {
           if (node.role === "assistant") renderNode(node)
