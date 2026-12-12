@@ -54,7 +54,8 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               app/app.ts                       应用装配：配置、模型、会话、工具、Agent 的组装与热更新
                               config/config.ts                 配置读取：settings.json + dafault-config/*.json，路径按 YAKE_ROOT 解析
                               provider/provider.ts             模型接入：chat-completions + responses 两套 SSE 协议，按 model.api 分派
-                              session/session.ts               会话：UI 视图消息、模型 transcript、增量事件、token 用量
+                              session/session.ts               会话：UI 视图消息、模型 transcript、增量事件、token 用量与 metrics
+                              session-store/session-store.ts   会话落盘：<workspace>/.Yake/session/*.json，含 metrics
                               agent/agent.ts                   Agent 主循环：请求 → 文本/思考流 → 工具 → 回灌 → 续步
                               prompt/prompt.ts                 系统提示：基础提示 + 破甲文档（仅开启时注入）
                               jailbreak/jailbreak.ts           破甲文档扫描与加载：<厂商>/<模型ID>.md
@@ -67,9 +68,9 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               shell/shell.ts                   工具 shell：命令执行、超时、中止
                               skill/skill.ts                   SKILL 扫描：Yake-Tool/SKILL(S)/**/SKILL.md
                               web-search/web-search.ts         工具 websearch：移植 opencode WebSearch（Tavily/Exa/Firecrawl、MCP、冷却换源）
-                              evidence/evidence.ts             证据链存储：.Yake/evidence.json，接口/分组/字段合并
-                              capture/capture.ts               工具 capture_site：隐藏浏览器抓 XHR、存 JS/响应体、自动写证据
-                              evidence-write/evidence-write.ts 工具 evidence_write：Agent 补充字段/标签/状态
+                              evidence/evidence.ts             证据链存储：.Yake/evidence/<sessionId>.json，接口/分组/字段合并
+                              capture/capture.ts               工具 capture_site：隐藏浏览器抓 XHR、存 JS/响应体，只写相关接口到当前会话证据
+                              evidence-write/evidence-write.ts 工具 evidence_write：Agent 补充字段/标签/状态/file/line/search
                               mcp/mcp.ts                       MCP 客户端：读 setting/Yake-Tool/MCPS/config.json，
                                                                工具名 <server>__<tool>；文档见 setting/doc/功能文档/工具/MCP/
                               http/http.ts                     出站 HTTP：undici fetch + 代理 dispatcher，直连固定 IPv4
@@ -93,10 +94,11 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               密钥来源：settings.api_keys > 环境变量 api_key_env > dafault-config 的 api_key；
                               dafault-config 里仍然不放密钥。
 
-                              【设计视图】setting/参考项目/设计视图/UI设计/  5 套布局 + PNG + README（未接入应用）
+                              【设计视图】setting/参考项目/设计视图/UI设计/  5 套布局 + PNG + README（已接入 01 控制台 / 03 图纸）
                                           setting/参考项目/设计视图/SKILL/     UI 设计 skill（frontend-design 等）
 
-                              【说明】setting/Yake-Tool 为空目录，未使用；按本文档统一使用 setting/Yake-API
+                              【说明】setting/Yake-Tool 存放外置工具：MCPS/config.json（opencode 的 mcp.<name> 形式）与
+                                      SKILL(S)/**/SKILL.md；功能代码统一放 setting/Yake-API
 
 
             setting/Yake-Tool：用于存放一些外置工具,比如mcp与skill

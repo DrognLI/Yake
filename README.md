@@ -23,12 +23,24 @@ yake ~/another-project            # 或显式指定工作区
 ```
 <workspace>/
 └─ .Yake/
-   ├─ session/     会话 JSON（每个会话一个文件）
+   ├─ session/     会话 JSON（每个会话一个文件，含统计 metrics）
+   ├─ evidence/    证据链 JSON（每个会话一个文件）
+   ├─ capture/     抓包产物（JS、响应体、HAR 素材）
    ├─ text/        测试文件
    └─ yake.log     启动日志
 ```
 
 项目本身不存会话；换工作区就是换一套会话。
+
+## 功能
+
+- 两套可切换视图：控制台（desk）/ 图纸（blueprint），切换不影响会话与工具。
+- 多会话：新建、切换、分支、右键撤回、删除；每会话独立消息、证据与统计。
+- 工具：shell / read / write / edit / glob / grep / websearch / capture_site / evidence_write，按组展示。
+- 证据链：接口 → headers / cookie / data → 字段，只收相关接口；长值悬浮、字段详情带文件与行号、快捷搜索词。
+- MCP：opencode 的 `mcp.<name>` 配置形式，stdio 启动，工具注册为 `<server>__<tool>`，面板可重连。
+- 模型：OpenAI 兼容 chat-completions 与 responses 两套 SSE，支持代理、重试、usage 去重与实时 tok/s。
+- 提示词：破甲文档按模型注入；可选 root 密码注入（存本地 settings.json，不入库）。
 
 ## 开发
 
@@ -43,38 +55,58 @@ npm run smoke      # xvfb 桌面冒烟，截图 /tmp/yake-smoke.png
 ## 结构
 
 - `Yake/main.ts`：Electron 入口，读取 `--workspace` / `YAKE_WORKSPACE`
-- `Yake/UI/`：两套可切换视图（控制台 / 图纸）
-- `setting/Yake-API/`：配置、模型协议、会话、工具、代理、会话存储
-- `setting/doc/`：约束文档与承接文档
+- `Yake/UI/`：两套可切换视图（控制台 / 图纸）；一个 UI 模块一个文件
+- `setting/Yake-API/`：配置、模型协议、会话、工具、证据、MCP、代理、会话存储
+- `setting/Yake-Tool/`：MCP 配置（`MCPS/config.json`）与 SKILL
+- `setting/doc/`：约束文档、承接文档、功能文档
 
 ## MCP
 
-外置工具配置在 `setting/Yake-Tool/MCPS/config.json`。应用启动时会按配置拉起 stdio MCP 服务，把工具注册为 `<server>__<tool>`。
+外置工具配置在 `setting/Yake-Tool/MCPS/config.json`，形式与 opencode 一致：
+
+```json
+{
+  "mcp": {
+    "camoufox": {
+      "type": "local",
+      "command": ["/usr/bin/python3", "-m", "camoufox_reverse_mcp"],
+      "cwd": "/abs/path/setting/Yake-Tool/MCPS",
+      "environment": { "PYTHONPATH": "/abs/path/setting/Yake-Tool/MCPS/camoufox-reverse/src" },
+      "disabled": false,
+      "timeout": { "startup": 60000, "execution": 240000 }
+    }
+  }
+}
+```
+
+应用启动时按配置拉起 stdio 服务，工具注册为 `<server>__<tool>`；启动前做命令/cwd 预检，面板可「重新连接」，改配置无需重启。
 
 已配置 Camoufox 反检测浏览器（`camoufox-reverse-mcp`），直接使用系统 Python（不用 venv）：
 
 ```bash
 cd setting/Yake-Tool/MCPS
 pip install --user "mcp>=1.29,<2" esprima
-# 配置为 opencode 的 mcp.<name> 形式，command=["/usr/bin/python3", ...]，
-# environment.PYTHONPATH 指向 camoufox-reverse/src
+# 复用本机 Camoufox 时设置 CAMOUFOX_EXECUTABLE_PATH；
 # 没有浏览器时再执行：python3 -m camoufox fetch
 ```
 
 ## 配置
 
-`setting/settings.json`（不入库）：
+`setting/settings.json`（不入库，含密钥与 root 密码）：
 
 ```json
 {
   "provider": "opencodego",
-  "model": "deepseek-v4.1-flash",
+  "model": "muse-ember-1.1-free",
   "ui_view": "desk",
+  "jailbreak": true,
   "max_steps": 16,
-  "max_retries": 1,
+  "max_retries": 5,
+  "root_inject": false,
+  "root_password": "",
   "api_keys": { "opencodego": "..." },
-  "proxy": { "enabled": false, "url": "" }
+  "proxy": { "enabled": true, "url": "http://127.0.0.1:7890" }
 }
 ```
 
-密钥优先级：设置文件 > 环境变量 `OPENCODE_GO_API_KEY` > 厂商默认配置。
+密钥优先级：设置文件 > 环境变量 `OPENCODE_GO_API_KEY` > 厂商默认配置。`dafault-config` 不放密钥。

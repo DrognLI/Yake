@@ -57,7 +57,7 @@ MCP 工具和内置工具（`shell` / `read` / `write` / `grep` / `capture_site`
 
 启动时会先检查命令与 cwd 是否存在，错误里会带上 `command=... cwd=...`。
 
-改完配置重启 Yake 生效。启动日志会打印：
+改完配置点右侧 MCP 标签的「重新连接」即可生效（不必重启）。启动日志会打印：
 
 ```
 [mcp] camoufox: 44 tools
@@ -140,9 +140,9 @@ curl 'URL' -X METHOD \
 
 ## 5. 新增一个 MCP
 
-1. 在 `servers` 里加一项，填 `id` / `command` / `args`。
-2. 重启 Yake，看日志 `[mcp] <id>: N tools`。
-3. 在右侧「MCP」标签确认工具列表；「工具」标签里会出现 `<id>__<tool>`。
+1. 在 `config.json` 的 `mcp` 下加一项，键名即 server id：`type: "local"`、`command: string[]`、`cwd`、`environment`、`disabled`。
+2. 点右侧 MCP 标签的「重新连接」，看状态与 `[mcp] <id>: N tools` 日志。
+3. 在 MCP 标签确认工具列表（默认折叠）；「工具」标签里会出现 `<id>__<tool>`。
 
 ## 6. 排错
 
