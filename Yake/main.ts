@@ -98,6 +98,17 @@ async function start(): Promise<void> {
             )
             await new Promise((resolve) => setTimeout(resolve, 200))
           }
+          const smokeSearch = process.env.YAKE_SMOKE_SEARCH
+          if (smokeSearch !== undefined) {
+            await window.webContents.executeJavaScript(`(() => {
+              document.querySelector(".side-search-toggle")?.click()
+              const input = document.querySelector(".side-search-input")
+              if (!input) return
+              input.value = ${JSON.stringify(smokeSearch)}
+              input.dispatchEvent(new Event("input", { bubbles: true }))
+            })()`)
+            await new Promise((resolve) => setTimeout(resolve, 300))
+          }
           if (process.env.YAKE_SMOKE_SKILL_EXPAND) {
             await window.webContents.executeJavaScript(
               `document.querySelector(".desk-skill-card")?.click()`,
@@ -191,6 +202,10 @@ async function start(): Promise<void> {
                 body: body ? getComputedStyle(body).gridTemplateColumns : null,
                 left: body ? getComputedStyle(body).getPropertyValue("--dw-left") : null,
                 bootError: document.getElementById("boot-error")?.textContent ?? null,
+                text: document.body.innerText.slice(0, 120),
+                shell: document.querySelector(".desk-shell")
+                  ? getComputedStyle(document.querySelector(".desk-shell")).opacity
+                  : null,
               }
             })()`)
             console.log("[smoke] metrics", JSON.stringify(metrics))

@@ -68,7 +68,6 @@ export function createDeskView(context: ViewContext): UiView {
     <div class="desk-shell">
       <header class="desk-top">
         <div class="desk-brand">Yake<span>.</span></div>
-        <div class="desk-search" title="搜索暂未接入">搜索会话、文件、证据 <kbd>⌘K</kbd></div>
         <div class="desk-sp"></div>
         <button class="desk-chip" type="button"></button>
         <button class="desk-settings" type="button">设置</button>
@@ -79,7 +78,13 @@ export function createDeskView(context: ViewContext): UiView {
           <div class="side-tabs">
             <button class="side-tab on" type="button" data-side="sessions">会话</button>
             <button class="side-tab" type="button" data-side="evidence">证据</button>
+            <button class="side-search-toggle" type="button" title="搜索（Ctrl+K）">${ICONS.search}</button>
             <button class="side-collapse" type="button" title="收起左栏">‹</button>
+          </div>
+
+          <div class="side-search" hidden>
+            <input class="side-search-input" type="text" placeholder="搜索当前栏…" spellcheck="false" />
+            <button class="side-search-close" type="button" title="关闭搜索">×</button>
           </div>
 
           <div class="side-pane side-sessions">
@@ -158,6 +163,10 @@ export function createDeskView(context: ViewContext): UiView {
   const skillPane = root.querySelector<HTMLElement>(".desk-skill")!
   const infoPane = root.querySelector<HTMLElement>(".desk-info")!
   const rightTabs = [...root.querySelectorAll<HTMLButtonElement>(".desk-tab")]
+  const sideSearch = root.querySelector<HTMLElement>(".side-search")!
+  const sideSearchInput = root.querySelector<HTMLInputElement>(".side-search-input")!
+  const sideSearchToggle = root.querySelector<HTMLButtonElement>(".side-search-toggle")!
+  const sideSearchClose = root.querySelector<HTMLButtonElement>(".side-search-close")!
 
   const conversation = createConversation({
     placeholder: "描述目标、贴样本路径，或直接说下一步要做什么",
@@ -178,6 +187,7 @@ export function createDeskView(context: ViewContext): UiView {
   let evidence: EvidenceFile = { version: 1, updatedAt: 0, apis: [] }
   let sessions: SessionListEntry[] = []
   const openState = new Map<string, boolean>()
+  const searchState = { open: false, query: "" }
 
   let lastTool = ""
   let lastStatus = ""
@@ -305,6 +315,7 @@ export function createDeskView(context: ViewContext): UiView {
     sideTabs.forEach((tab) => tab.classList.toggle("on", tab.dataset.side === name))
     sessionsPane.hidden = name !== "sessions"
     evidencePane.hidden = name !== "evidence"
+    sideSearchInput.placeholder = name === "evidence" ? "搜索证据…" : "搜索会话…"
   }
   sideTabs.forEach((tab) => tab.addEventListener("click", () => showSide(tab.dataset.side ?? "sessions")))
 
@@ -324,7 +335,9 @@ export function createDeskView(context: ViewContext): UiView {
   const renderSessions = () => {
     sessionListEl.innerHTML = ""
     sideCountEl.textContent = String(sessions.length)
-    for (const entry of sessions) {
+    const query = searchState.query.trim().toLowerCase()
+    const visible = query ? sessions.filter((entry) => (entry.title || "新会话").toLowerCase().includes(query)) : sessions
+    for (const entry of visible) {
       const item = element("div", `side-session${entry.id === activeId ? " on" : ""}`)
       const dot = element("span", `side-session-dot ${entry.status}`)
       const name = element("span", "side-session-name", entry.title || "新会话")
@@ -344,7 +357,9 @@ export function createDeskView(context: ViewContext): UiView {
       })
       sessionListEl.append(item)
     }
-    if (!sessions.length) sessionListEl.append(element("div", "side-note", "还没有会话。"))
+    if (!visible.length) {
+      sessionListEl.append(element("div", "side-note", query ? "没有匹配的会话。" : "还没有会话。"))
+    }
   }
 
   root.querySelector<HTMLButtonElement>(".side-new")!.addEventListener("click", actions.reset)
@@ -384,6 +399,30 @@ export function createDeskView(context: ViewContext): UiView {
   }
 
   const fieldCount = (api: EvidenceApi) => api.groups.reduce((sum, group) => sum + group.fields.length, 0)
+
+  const textHit = (value: unknown, query: string) =>
+    typeof value === "string" && value.toLowerCase().includes(query)
+
+  const fieldHit = (field: EvidenceApi["groups"][number]["fields"][number], query: string) =>
+    textHit(field.key, query) ||
+    textHit(field.value, query) ||
+    textHit(field.type, query) ||
+    textHit(field.status, query) ||
+    textHit(field.source, query) ||
+    textHit(field.file, query) ||
+    (field.tags ?? []).some((tag) => textHit(tag, query)) ||
+    (field.search ?? []).some((term) => textHit(term, query))
+
+  const filterApi = (api: EvidenceApi, query: string): EvidenceApi | null => {
+    const metaHit = [api.method, api.path, api.url, api.name, api.notes, api.sourceFile, api.localPath, api.id].some(
+      (value) => textHit(value, query),
+    )
+    if (metaHit) return api
+    const groups = api.groups
+      .map((group) => ({ ...group, fields: group.fields.filter((field) => fieldHit(field, query)) }))
+      .filter((group) => group.fields.length > 0)
+    return groups.length ? { ...api, groups } : null
+  }
 
   const renderField = (
     api: EvidenceApi,
@@ -453,9 +492,9 @@ export function createDeskView(context: ViewContext): UiView {
     return wrap
   }
 
-  const renderGroup = (api: EvidenceApi, group: EvidenceGroup) => {
+  const renderGroup = (api: EvidenceApi, group: EvidenceGroup, forceOpen = false) => {
     const key = `group:${api.id}:${group.kind}`
-    const open = isOpen(key, false)
+    const open = forceOpen || isOpen(key, false)
     const box = element("div", "de-group")
     const head = element("div", "de-group-head")
     head.append(
@@ -473,9 +512,9 @@ export function createDeskView(context: ViewContext): UiView {
     return box
   }
 
-  const renderApi = (api: EvidenceApi) => {
+  const renderApi = (api: EvidenceApi, forceOpen = false) => {
     const key = `api:${api.id}`
-    const open = isOpen(key, true)
+    const open = forceOpen || isOpen(key, true)
     const box = element("div", "de-api")
     const head = element("div", "de-api-head")
     head.append(
@@ -497,20 +536,74 @@ export function createDeskView(context: ViewContext): UiView {
         meta.addEventListener("dblclick", () => void navigator.clipboard.writeText(api.localPath ?? ""))
         box.append(meta)
       }
-      for (const group of api.groups) box.append(renderGroup(api, group))
+      for (const group of api.groups) box.append(renderGroup(api, group, forceOpen))
       if (!api.groups.length) box.append(element("div", "de-meta", "还没有字段。"))
     }
     return box
   }
 
   const renderEvidence = () => {
-    const apis = [...evidence.apis].sort((a, b) => b.updatedAt - a.updatedAt)
+    const query = searchState.query.trim().toLowerCase()
+    const all = [...evidence.apis].sort((a, b) => b.updatedAt - a.updatedAt)
+    const apis = query
+      ? all.map((api) => filterApi(api, query)).filter((api): api is EvidenceApi => api !== null)
+      : all
+    emptyEl.textContent = query ? "没有匹配的证据。" : "还没有证据。抓包或分析接口后，证据会出现在这里。"
     emptyEl.hidden = apis.length > 0
     treeEl.hidden = apis.length === 0
     treeEl.innerHTML = ""
-    for (const api of apis) treeEl.append(renderApi(api))
+    for (const api of apis) treeEl.append(renderApi(api, Boolean(query)))
     sideCountEl.textContent = String(sessions.length)
   }
+
+  // ---------- 侧栏搜索 ----------
+
+  const applySearch = () => {
+    renderSessions()
+    renderEvidence()
+  }
+
+  const setSearchOpen = (open: boolean) => {
+    searchState.open = open
+    if (open && leftCollapsed) {
+      leftCollapsed = false
+      applyLayout()
+      saveLayout()
+    }
+    sideSearch.hidden = !open
+    sideSearchToggle.classList.toggle("on", open)
+    if (open) {
+      sideSearchInput.focus()
+      sideSearchInput.select()
+      return
+    }
+    sideSearchInput.value = ""
+    if (searchState.query) {
+      searchState.query = ""
+      applySearch()
+    }
+  }
+
+  sideSearchToggle.addEventListener("click", () => setSearchOpen(!searchState.open))
+  sideSearchClose.addEventListener("click", () => setSearchOpen(false))
+  sideSearchInput.addEventListener("input", () => {
+    searchState.query = sideSearchInput.value
+    applySearch()
+  })
+  sideSearchInput.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault()
+      setSearchOpen(false)
+    }
+  })
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault()
+      setSearchOpen(true)
+      return
+    }
+    if (event.key === "Escape" && searchState.open) setSearchOpen(false)
+  })
 
   // ---------- 工具 / MCP / 技能 / 信息 ----------
 
