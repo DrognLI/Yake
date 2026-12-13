@@ -13,7 +13,7 @@ export type AgentDeps = {
   registry: ToolRegistry
   getRuntime: () => RuntimeConfig
   getProvider: () => Provider
-  getSystemMessages: (runtime: RuntimeConfig) => ChatMessage[]
+  getSystemMessages: (runtime: RuntimeConfig, userText: string) => ChatMessage[] | Promise<ChatMessage[]>
   getMaxSteps: () => number
 }
 
@@ -70,7 +70,7 @@ export class AgentLoop {
         return
       }
 
-      const systemMessages = this.deps.getSystemMessages(runtime)
+      const systemMessages = await this.deps.getSystemMessages(runtime, text)
       const tools = registry.toChatTools()
       const maxSteps = Math.max(1, this.deps.getMaxSteps())
       let completed = false

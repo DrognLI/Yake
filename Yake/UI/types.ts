@@ -5,6 +5,7 @@ import type { AppEvent, IpcErr, IpcOk } from "../../setting/Yake-API/ipc/ipc.ts"
 import type { SessionSnapshot, UiMessage } from "../../setting/Yake-API/session/session.ts"
 import type { ProxyStatus } from "../../setting/Yake-API/proxy-check/proxy-check.ts"
 import type { EvidenceFile } from "../../setting/Yake-API/evidence/evidence.ts"
+import type { SkillDetail } from "../../setting/Yake-API/skill/skill.ts"
 
 export type YakeBridge = {
   bootstrap: () => Promise<BootstrapResult>
@@ -23,12 +24,15 @@ export type YakeBridge = {
     jailbreak?: boolean
     max_steps?: number
     max_retries?: number
+    reasoning_effort?: string
     apiKey?: string
     ui_view?: "blueprint" | "desk"
     proxy?: { enabled?: boolean; url?: string }
   }) => Promise<IpcOk<{ info: AppInfo }> | IpcErr>
   testProxy: (url?: string) => Promise<{ ok: true; status: ProxyStatus } | IpcErr>
   reloadMcp: () => Promise<IpcOk<{ info: AppInfo }> | IpcErr>
+  readSkill: (id: string) => Promise<IpcOk<{ skill: SkillDetail }> | IpcErr>
+  reloadSkills: () => Promise<IpcOk<{ info: AppInfo }> | IpcErr>
   onEvent: (handler: (event: AppEvent) => void) => () => void
 }
 

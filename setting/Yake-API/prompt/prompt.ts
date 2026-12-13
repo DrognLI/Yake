@@ -1,6 +1,8 @@
-// 系统提示构建：基础提示 + 可选的破甲文档（默认不注入）。
+// 系统提示构建：基础提示 + 可用 skill 目录 + 显式指定的 skill + 可选破甲/root 注入。
 
 import type { ChatMessage } from "../provider/provider.ts"
+import type { SkillDetail, SkillInfo } from "../skill/skill.ts"
+import { renderSkillCatalog, renderSkillContent } from "../skill/skill.ts"
 
 export type PromptContext = {
   workspace: string
@@ -8,6 +10,10 @@ export type PromptContext = {
   tools: string[]
   jailbreak: string | null
   rootPassword?: string | null
+  /** 可用 skill 摘要；正文按需由 skill 工具加载。 */
+  skills?: SkillInfo[]
+  /** 用户本轮显式指定的 skill，正文直接注入。 */
+  skillDetails?: SkillDetail[]
 }
 
 const BASE_PROMPT = `你是 Yake，一个面向逆向工程与风控分析的桌面 Agent。
@@ -20,11 +26,13 @@ const BASE_PROMPT = `你是 Yake，一个面向逆向工程与风控分析的桌
 
 ## 工作区
 - 工作区根目录：{workspace}
-- 写入文件只能使用 write_file，路径相对工作区，禁止写到工作区之外。
-- 需要联网查资料时使用 web_search。
+- 写入文件只能使用 write 工具，路径相对工作区，禁止写到工作区之外。
+- 需要联网查资料时使用 websearch。
 
 ## 可用工具
 {tools}
+
+{skills}
 
 ## 输出
 - 默认使用简体中文；代码、命令、字段名保持原文。
@@ -32,10 +40,12 @@ const BASE_PROMPT = `你是 Yake，一个面向逆向工程与风控分析的桌
 - 不确定的地方标注「未验证」，并说明验证方法。`
 
 export function renderBasePrompt(context: PromptContext): string {
-  return BASE_PROMPT.replace("{workspace}", context.workspace).replace(
-    "{tools}",
-    context.tools.length ? context.tools.map((name) => `- ${name}`).join("\n") : "- （无）",
-  )
+  return BASE_PROMPT.replace("{workspace}", context.workspace)
+    .replace(
+      "{tools}",
+      context.tools.length ? context.tools.map((name) => `- ${name}`).join("\n") : "- （无）",
+    )
+    .replace("{skills}", renderSkillCatalog(context.skills ?? []))
 }
 
 export function buildSystemMessages(context: PromptContext): ChatMessage[] {
@@ -47,6 +57,9 @@ export function buildSystemMessages(context: PromptContext): ChatMessage[] {
     })
   }
   if (context.jailbreak) messages.push({ role: "system", content: context.jailbreak })
+  for (const detail of context.skillDetails ?? []) {
+    messages.push({ role: "system", content: renderSkillContent(detail) })
+  }
   return messages
 }
 

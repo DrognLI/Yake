@@ -87,6 +87,13 @@ const actions: ViewActions = {
       else view?.event({ type: "error", message: result.error })
     })
   },
+  reloadSkills: () => {
+    void window.yake.reloadSkills().then((result) => {
+      if (result.ok) applyInfo(result.info)
+      else view?.event({ type: "error", message: result.error })
+    })
+  },
+  readSkill: (id) => window.yake.readSkill(id),
   branch: (messageId) => {
     void window.yake.branchSession(messageId)
   },

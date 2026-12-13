@@ -4,6 +4,8 @@ import type { SessionListEntry } from "../../setting/Yake-API/app/app.ts"
 import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { EvidenceFile } from "../../setting/Yake-API/evidence/evidence.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
+import type { IpcErr, IpcOk } from "../../setting/Yake-API/ipc/ipc.ts"
+import type { SkillDetail } from "../../setting/Yake-API/skill/skill.ts"
 
 export type ViewActions = {
   send: (text: string) => void
@@ -14,6 +16,8 @@ export type ViewActions = {
   switchSession: (id: string) => void
   deleteSession: (id: string) => void
   reloadMcp: () => void
+  reloadSkills: () => void
+  readSkill: (id: string) => Promise<IpcOk<{ skill: SkillDetail }> | IpcErr>
   branch: (messageId: string) => void
   revert: (messageId: string) => void
 }

@@ -6,6 +6,7 @@ import type { SessionListEntry } from "./types.ts"
 import type { SessionSnapshot } from "../../setting/Yake-API/session/session.ts"
 import type { EvidenceApi, EvidenceFile, EvidenceGroup } from "../../setting/Yake-API/evidence/evidence.ts"
 import type { AppEvent, AppInfo } from "./types.ts"
+import type { SkillDetail } from "../../setting/Yake-API/skill/skill.ts"
 import type { UiView, ViewContext } from "./view.ts"
 
 const GROUP_LABEL: Record<string, string> = {
@@ -34,6 +35,8 @@ const ICONS = {
   evidence:
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   plug: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>',
+  skill:
+    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18"/><path d="M12 8h4M12 12h4"/></svg>',
 } as const
 
 const BUILTIN_GROUPS: Array<{ id: string; label: string; icon: string; tools: string[] }> = [
@@ -41,6 +44,7 @@ const BUILTIN_GROUPS: Array<{ id: string; label: string; icon: string; tools: st
   { id: "browser", label: "浏览器", icon: ICONS.browser, tools: [] },
   { id: "search", label: "搜索", icon: ICONS.search, tools: ["websearch"] },
   { id: "evidence", label: "证据", icon: ICONS.evidence, tools: ["capture_site", "evidence_write"] },
+  { id: "skill", label: "技能", icon: ICONS.skill, tools: ["skill"] },
 ]
 
 function element(tag: string, className = "", text = ""): HTMLElement {
@@ -196,12 +200,38 @@ export function createDeskView(context: ViewContext): UiView {
   const storedRight = localStorage.getItem("yake.desk.rightCollapsed")
   let leftCollapsed = storedLeft === "1"
   let rightCollapsed = storedRight === null ? window.innerWidth < 1080 : storedRight === "1"
+  // 旧版本在窗口尺寸未就绪时可能把两栏都写成折叠；宽窗口下恢复为默认展开。
+  if (leftCollapsed && rightCollapsed && window.innerWidth >= 1080) {
+    leftCollapsed = false
+    rightCollapsed = false
+  }
 
   const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
   const fitsChat = (): boolean =>
     window.innerWidth - (leftCollapsed ? 44 : leftWidth) - (rightCollapsed ? 44 : rightWidth) - 8 >= 420
 
+  // 窗口变窄或旧版本存了过宽的值时，先收窄两栏，避免中栏被挤到 0 并发生叠层。
+  const fitWidths = () => {
+    if (window.innerWidth < 700) return
+    leftWidth = clamp(leftWidth, 220, 520)
+    rightWidth = clamp(rightWidth, 240, 520)
+    const available = window.innerWidth - 8 - 420
+    let overflow = (leftCollapsed ? 44 : leftWidth) + (rightCollapsed ? 44 : rightWidth) - available
+    if (overflow <= 0) return
+    if (!rightCollapsed) {
+      const take = Math.min(overflow, rightWidth - 240)
+      rightWidth -= take
+      overflow -= take
+    }
+    if (overflow > 0 && !leftCollapsed) {
+      const take = Math.min(overflow, leftWidth - 220)
+      leftWidth -= take
+      overflow -= take
+    }
+  }
+
   const applyLayout = () => {
+    fitWidths()
     bodyEl.style.setProperty("--dw-left", leftCollapsed ? "44px" : `${leftWidth}px`)
     bodyEl.style.setProperty("--dw-right", rightCollapsed ? "44px" : `${rightWidth}px`)
     bodyEl.classList.toggle("left-collapsed", leftCollapsed)
@@ -224,8 +254,14 @@ export function createDeskView(context: ViewContext): UiView {
       const startLeft = leftWidth
       const startRight = rightWidth
       const move = (moveEvent: MouseEvent) => {
-        if (side === "left") leftWidth = clamp(startLeft + (moveEvent.clientX - startX), 220, 520)
-        else rightWidth = clamp(startRight - (moveEvent.clientX - startX), 240, 520)
+        const room = window.innerWidth - 8 - 420
+        if (side === "left") {
+          const max = clamp(room - (rightCollapsed ? 44 : rightWidth), 220, 520)
+          leftWidth = clamp(startLeft + (moveEvent.clientX - startX), 220, max)
+        } else {
+          const max = clamp(room - (leftCollapsed ? 44 : leftWidth), 240, 520)
+          rightWidth = clamp(startRight - (moveEvent.clientX - startX), 240, max)
+        }
         applyLayout()
       }
       const up = () => {
@@ -237,6 +273,10 @@ export function createDeskView(context: ViewContext): UiView {
       document.addEventListener("mouseup", up)
     })
   }
+
+  window.addEventListener("resize", () => {
+    applyLayout()
+  })
 
   root.querySelector<HTMLElement>(".side-collapse")!.addEventListener("click", () => {
     leftCollapsed = true
@@ -578,19 +618,88 @@ export function createDeskView(context: ViewContext): UiView {
     }
   }
 
+  const openSkills = new Set<string>()
+  const skillCache = new Map<string, SkillDetail>()
+
   const renderSkills = () => {
     skillPane.innerHTML = ""
+    const bar = element("div", "desk-skill-actions")
+    const reload = element("button", "mcp-reload", "重新扫描") as HTMLButtonElement
+    reload.type = "button"
+    reload.addEventListener("click", () => {
+      reload.disabled = true
+      reload.textContent = "扫描中…"
+      actions.reloadSkills()
+    })
+    bar.append(reload, element("span", "desk-note", `${info?.skills.length ?? 0} 个 skill`))
+    skillPane.append(bar)
+
     if (!info?.skills.length) {
       skillPane.append(
-        element("div", "desk-note", "没有发现 SKILL。把 skill 放到 setting/Yake-Tool/SKILLS/<name>/SKILL.md。"),
+        element(
+          "div",
+          "desk-note",
+          "没有发现 SKILL。支持 SKILLS/<name>/SKILL.md、SKILLS/<name>/<name>.md、SKILLS/<name>.md，也可放到 <workspace>/.Yake/skills/。",
+        ),
       )
       return
     }
+
     for (const skill of info.skills) {
       const card = element("div", "desk-skill-card")
-      card.append(element("b", "", skill.name))
+      card.tabIndex = 0
+      const head = element("div", "desk-skill-head")
+      head.append(element("b", "", skill.name))
+      head.append(element("span", `desk-skill-badge ${skill.source}`, skill.source === "workspace" ? "工作区" : "全局"))
+      card.append(head)
       if (skill.description) card.append(element("div", "desk-skill-desc", skill.description))
-      card.append(element("div", "desk-skill-path", skill.id))
+      card.append(element("div", "desk-skill-path", `@${skill.id}`))
+      card.append(
+        element(
+          "div",
+          "desk-skill-path",
+          `${skill.files.length} 个附带文件 · ${skill.dir}`,
+        ),
+      )
+
+      if (openSkills.has(skill.id)) {
+        const cached = skillCache.get(skill.id)
+        const body = element("pre", "desk-skill-body", cached?.content ?? "加载中…")
+        card.append(body)
+        if (!cached) {
+          void actions.readSkill(skill.id).then((result) => {
+            if (!result.ok) {
+              body.textContent = result.error
+              return
+            }
+            skillCache.set(skill.id, result.skill)
+            body.textContent = result.skill.content
+            if (result.skill.files.length) {
+              card.append(
+                element("div", "desk-skill-files", result.skill.files.slice(0, 20).join("\n")),
+              )
+            }
+          })
+        } else if (cached.files.length) {
+          card.append(element("div", "desk-skill-files", cached.files.slice(0, 20).join("\n")))
+        }
+      }
+
+      const toggle = () => {
+        if (openSkills.has(skill.id)) openSkills.delete(skill.id)
+        else openSkills.add(skill.id)
+        renderSkills()
+      }
+      card.addEventListener("click", (event) => {
+        if ((event.target as HTMLElement).closest(".desk-skill-body, .desk-skill-files")) return
+        toggle()
+      })
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          toggle()
+        }
+      })
       skillPane.append(card)
     }
   }

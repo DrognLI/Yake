@@ -1,10 +1,14 @@
 {
-  "jailbreak": false,
-  "max_steps": 16,
-  "workspace": "",
   "provider": "opencodego",
   "model": "deepseek-v4.1-flash",
-  "ui_view": "case",
+  "reasoning_effort": "high",
+  "ui_view": "desk",
+  "jailbreak": false,
+  "max_steps": 16,
+  "max_retries": 1,
+  "workspace": "",
+  "root_inject": false,
+  "root_password": "",
   "api_keys": {},
   "proxy": {
     "enabled": false,

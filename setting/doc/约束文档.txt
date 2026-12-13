@@ -66,7 +66,9 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               glob-file/glob-file.ts           工具 glob：优先 rg
                               grep-file/grep-file.ts           工具 grep：优先 rg
                               shell/shell.ts                   工具 shell：命令执行、超时、中止
-                              skill/skill.ts                   SKILL 扫描：Yake-Tool/SKILL(S)/**/SKILL.md
+                              skill/skill.ts                   SKILL 扫描/读取：SKILL.md、<dir>/<dir>.md、<dir>.md，
+                                                               根为 Yake-Tool/SKILLS + 工作区 .Yake/skills
+                              skill-tool/skill-tool.ts         工具 skill：按 id 加载正文、基准目录与文件列表
                               web-search/web-search.ts         工具 websearch：移植 opencode WebSearch（Tavily/Exa/Firecrawl、MCP、冷却换源）
                               evidence/evidence.ts             证据链存储：.Yake/evidence/<sessionId>.json，接口/分组/字段合并
                               capture/capture.ts               工具 capture_site：隐藏浏览器抓 XHR、存 JS/响应体，只写相关接口到当前会话证据
@@ -86,6 +88,7 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
 
                               【设置项】setting/settings.json
                                     provider / model / jailbreak / max_steps / max_retries（0-5，模型请求重试次数）
+                                    reasoning_effort: string                 思考等级，须在该模型 efforts 内；空则用模型默认
                                     ui_view: "desk" | "blueprint"   界面视图，默认 desk
                                     api_keys: { "<provider.id>": "<key>" }   密钥持久化，优先级高于环境变量
                                     proxy: { "enabled": bool, "url": "http://127.0.0.1:7890" }

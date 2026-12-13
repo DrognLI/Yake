@@ -929,16 +929,78 @@ body[data-view="desk"] {
 }
 
 /* SKILL */
+.desk-skill-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .desk-skill-card {
   margin-bottom: 8px;
   padding: 8px;
   border: 1px solid #e3e8ec;
   border-radius: 6px;
   background: #fff;
+  cursor: pointer;
+}
+
+.desk-skill-card:hover {
+  border-color: #c9d3da;
+}
+
+.desk-skill-card:focus-visible {
+  outline: 2px solid #b34a24;
+  outline-offset: 1px;
+}
+
+.desk-skill-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .desk-skill-card b {
   font-size: 12px;
+}
+
+.desk-skill-badge {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 1.5;
+  color: #5b6670;
+  background: #eef2f5;
+}
+
+.desk-skill-badge.workspace {
+  color: #3d6b4f;
+  background: #e6f2ea;
+}
+
+.desk-skill-body {
+  margin: 7px 0 0;
+  padding: 8px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 5px;
+  background: #f7f9fa;
+  color: #3a444d;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: text;
+}
+
+.desk-skill-files {
+  margin-top: 5px;
+  color: #9aa4ae;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  white-space: pre-wrap;
+  cursor: text;
 }
 
 .desk-skill-desc {

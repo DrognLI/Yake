@@ -98,6 +98,12 @@ async function start(): Promise<void> {
             )
             await new Promise((resolve) => setTimeout(resolve, 200))
           }
+          if (process.env.YAKE_SMOKE_SKILL_EXPAND) {
+            await window.webContents.executeJavaScript(
+              `document.querySelector(".desk-skill-card")?.click()`,
+            )
+            await new Promise((resolve) => setTimeout(resolve, 500))
+          }
           if (process.env.YAKE_SMOKE_EVIDENCE_EXPAND) {
             await window.webContents.executeJavaScript(
               `document.querySelectorAll(".de-group-head").forEach((node) => node.click())`,

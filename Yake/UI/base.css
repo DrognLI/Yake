@@ -648,6 +648,7 @@ button:disabled {
 .key-input,
 .settings-model,
 .settings-view,
+.settings-reasoning,
 .number-input,
 .proxy-input {
   width: 100%;
@@ -668,6 +669,7 @@ button:disabled {
 .key-input:focus,
 .settings-model:focus,
 .settings-view:focus,
+.settings-reasoning:focus,
 .number-input:focus,
 .proxy-input:focus {
   border-color: #b34a24;
@@ -676,6 +678,26 @@ button:disabled {
 
 .settings-view {
   margin-bottom: 2px;
+}
+
+.reasoning-field {
+  display: block;
+  margin-top: 12px;
+}
+
+.reasoning-field[hidden] {
+  display: none;
+}
+
+.reasoning-field span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #6f6a5f;
+}
+
+.reasoning-meta {
+  margin-top: 6px;
 }
 
 .key-reveal {

@@ -17,6 +17,8 @@ const api = {
   update: (patch: Record<string, unknown>) => ipcRenderer.invoke("yake:update", patch),
   testProxy: (url?: string) => ipcRenderer.invoke("yake:proxy-test", url),
   reloadMcp: () => ipcRenderer.invoke("yake:mcp-reload"),
+  readSkill: (id: string) => ipcRenderer.invoke("yake:skill-read", id),
+  reloadSkills: () => ipcRenderer.invoke("yake:skill-reload"),
   onEvent: (handler: (event: unknown) => void) => {
     const listener = (_event: unknown, payload: unknown) => handler(payload)
     ipcRenderer.on("yake:event", listener)

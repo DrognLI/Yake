@@ -8,6 +8,7 @@ export type SettingsPatch = {
   jailbreak?: boolean
   max_steps?: number
   max_retries?: number
+  reasoning_effort?: string
   apiKey?: string
   ui_view?: "blueprint" | "desk"
   root_inject?: boolean
@@ -88,6 +89,11 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
             <div class="group-title">模型</div>
             <select class="settings-model"></select>
             <div class="key-meta model-meta"></div>
+            <label class="settings-field reasoning-field" hidden>
+              <span>思考等级</span>
+              <select class="settings-reasoning"></select>
+            </label>
+            <div class="key-meta reasoning-meta">切换模型后按该模型支持的档位自动调整。</div>
           </section>
 
           <section class="settings-panel" data-panel="prompt">
@@ -142,6 +148,9 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
   const viewSelect = backdrop.querySelector<HTMLSelectElement>(".settings-view")!
   const modelSelect = backdrop.querySelector<HTMLSelectElement>(".settings-model")!
   const modelMeta = backdrop.querySelector<HTMLElement>(".model-meta")!
+  const reasoningField = backdrop.querySelector<HTMLElement>(".reasoning-field")!
+  const reasoningSelect = backdrop.querySelector<HTMLSelectElement>(".settings-reasoning")!
+  const reasoningMeta = backdrop.querySelector<HTMLElement>(".reasoning-meta")!
   const jailbreakToggle = backdrop.querySelector<HTMLInputElement>(".jailbreak-toggle")!
   const jailbreakDocs = backdrop.querySelector<HTMLElement>(".jailbreak-docs")!
   const rootToggle = backdrop.querySelector<HTMLInputElement>(".root-toggle")!
@@ -230,6 +239,46 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
     proxyResult.append(flags)
   }
 
+  type ReasoningModel = {
+    reasoningSupported?: boolean
+    reasoningEfforts?: string[]
+    reasoningDefault?: string
+  }
+
+  const renderReasoning = (model: ReasoningModel, current?: string) => {
+    const efforts = model.reasoningEfforts ?? []
+    const adjustable = model.reasoningSupported === true && efforts.length > 0
+    reasoningField.hidden = !adjustable
+    reasoningSelect.innerHTML = ""
+    if (!adjustable) {
+      reasoningMeta.textContent = model.reasoningSupported
+        ? "当前模型不支持选择思考档位，由服务端决定。"
+        : "当前模型不支持思考等级。"
+      return
+    }
+    const fallback = document.createElement("option")
+    fallback.value = ""
+    fallback.textContent = `默认${model.reasoningDefault ? `（${model.reasoningDefault}）` : ""}`
+    reasoningSelect.append(fallback)
+    for (const effort of efforts) {
+      const option = document.createElement("option")
+      option.value = effort
+      option.textContent = effort
+      reasoningSelect.append(option)
+    }
+    reasoningSelect.value = current && efforts.includes(current) ? current : ""
+    reasoningMeta.textContent = `可选：${efforts.join(" / ")}。保存后对下一次请求生效。`
+  }
+
+  modelSelect.addEventListener("change", () => {
+    const next = info
+    if (!next) return
+    const selected = next.models.find((model) => model.id === modelSelect.value)
+    if (!selected) return
+    const current = selected.id === next.model.id ? next.model.reasoningEffort : selected.reasoningDefault
+    renderReasoning(selected, current)
+  })
+
   const render = (next: AppInfo) => {
     info = next
     providerName.textContent = next.provider.name
@@ -243,6 +292,8 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
     }
     if (next.models.some((model) => model.id === next.model.id)) modelSelect.value = next.model.id
     modelMeta.textContent = `${next.model.id}${next.model.reasoningEffort ? ` · reasoning ${next.model.reasoningEffort}` : ""}`
+
+    renderReasoning(next.model, next.model.reasoningEffort)
 
     const sourceText =
       next.keySource === "settings"
@@ -361,6 +412,7 @@ export function createSettingsDialog(root: HTMLElement, handlers: SettingsDialog
       root_inject: rootToggle.checked,
       proxy: { enabled: proxyToggle.checked, url: proxyInput.value.trim() },
     }
+    if (!reasoningField.hidden) patch.reasoning_effort = reasoningSelect.value
     const key = keyInput.value.trim()
     if (key) patch.apiKey = key
     const root = rootInput.value.trim()

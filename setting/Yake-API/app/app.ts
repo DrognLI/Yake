@@ -38,7 +38,15 @@ import { readFileTool } from "../read-file/read-file.ts"
 import { editFileTool } from "../edit-file/edit-file.ts"
 import { globFileTool } from "../glob-file/glob-file.ts"
 import { grepFileTool } from "../grep-file/grep-file.ts"
-import { listSkills, type SkillInfo } from "../skill/skill.ts"
+import {
+  findMentionedSkills,
+  findSkill,
+  listSkills,
+  readSkill,
+  type SkillDetail,
+  type SkillInfo,
+} from "../skill/skill.ts"
+import { skillTool } from "../skill-tool/skill-tool.ts"
 
 export type SessionListEntry = {
   id: string
@@ -67,8 +75,17 @@ export type AppInfo = {
     contextWindow?: number
     maxOutputTokens?: number
     reasoningEffort?: string
+    reasoningSupported?: boolean
+    reasoningEfforts?: string[]
+    reasoningDefault?: string
   }
-  models: Array<{ id: string; name: string }>
+  models: Array<{
+    id: string
+    name: string
+    reasoningSupported?: boolean
+    reasoningEfforts?: string[]
+    reasoningDefault?: string
+  }>
   keyConfigured: boolean
   keyEnv: string
   keySource: "settings" | "env" | "config" | "none"
@@ -113,6 +130,8 @@ export type AppContainer = {
   flush: () => Promise<void>
   dispose: () => Promise<void>
   reloadMcp: () => Promise<McpServerStatus[]>
+  readSkill: (id: string) => Promise<SkillDetail | null>
+  reloadSkills: () => Promise<{ info: AppInfo; skills: SkillInfo[] }>
 }
 
 export type BootstrapResult = {
@@ -145,7 +164,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     return store
   }
 
-  const skills = await listSkills().catch(() => [])
+  let skills = await listSkills(workspace).catch(() => [])
   let mcp = await startMcpServers({
     root: rootDir(),
     workspace,
@@ -256,6 +275,7 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     .register(webSearchTool)
     .register(captureSiteTool)
     .register(evidenceWriteTool)
+    .register(skillTool)
 
   const attachMcp = () => {
     for (const tool of mcp.tools) registry.register(tool)
@@ -289,14 +309,19 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
       if (!provider) throw new ConfigError(configError ?? "模型配置不可用")
       return provider
     },
-    getSystemMessages: (config) =>
-      buildSystemMessages({
+    getSystemMessages: async (config, userText) => {
+      const mentioned = findMentionedSkills(userText, skills)
+      const skillDetails = await Promise.all(mentioned.map((skill) => readSkill(skill).catch(() => null)))
+      return buildSystemMessages({
         workspace: config.workspace,
         model: config.model.id,
         tools: registry.names(),
         jailbreak: jailbreak?.text ?? null,
         rootPassword: settings.root_inject === true ? (settings.root_password?.trim() || null) : null,
-      }),
+        skills,
+        skillDetails: skillDetails.filter((detail): detail is SkillDetail => Boolean(detail)),
+      })
+    },
     getMaxSteps: () => settings.max_steps ?? 16,
   })
 
@@ -314,8 +339,17 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
         contextWindow: model?.context_window,
         maxOutputTokens: model?.max_output_tokens,
         reasoningEffort: runtime?.reasoningEffort,
+        reasoningSupported: model?.reasoning?.supported === true,
+        reasoningEfforts: model?.reasoning?.efforts ?? [],
+        reasoningDefault: model?.reasoning?.default ?? undefined,
       },
-      models: (runtime?.models ?? []).map((entry) => ({ id: entry.id, name: entry.display_name ?? entry.id })),
+      models: (runtime?.models ?? []).map((entry) => ({
+        id: entry.id,
+        name: entry.display_name ?? entry.id,
+        reasoningSupported: entry.reasoning?.supported === true,
+        reasoningEfforts: entry.reasoning?.efforts ?? [],
+        reasoningDefault: entry.reasoning?.default ?? undefined,
+      })),
       keyConfigured: Boolean(runtime?.apiKey),
       keyEnv: runtime?.apiKeyEnv ?? "",
       keySource: runtime?.apiKeySource ?? "none",
@@ -453,6 +487,18 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
         console.log(`[mcp] ${entry.id}: ${entry.ok ? `${entry.tools} tools` : entry.error}`)
       }
       return mcp.status
+    },
+
+    readSkill: async (id) => {
+      const skill = findSkill(skills, id)
+      if (!skill) return null
+      return readSkill(skill)
+    },
+
+    reloadSkills: async () => {
+      skills = await listSkills(workspace).catch(() => [])
+      console.log(`[skill] ${skills.length} skills`)
+      return { info: info(), skills }
     },
   }
 }

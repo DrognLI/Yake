@@ -36,10 +36,11 @@ yake ~/another-project            # 或显式指定工作区
 
 - 两套可切换视图：控制台（desk）/ 图纸（blueprint），切换不影响会话与工具。
 - 多会话：新建、切换、分支、右键撤回、删除；每会话独立消息、证据与统计。
-- 工具：shell / read / write / edit / glob / grep / websearch / capture_site / evidence_write，按组展示。
+- 工具：shell / read / write / edit / glob / grep / websearch / capture_site / evidence_write / skill，按组展示。
 - 证据链：接口 → headers / cookie / data → 字段，只收相关接口；长值悬浮、字段详情带文件与行号、快捷搜索词。
+- SKILL：`SKILLS/<name>/SKILL.md`、`<name>/<name>.md`、`<name>.md` 三种布局；系统提示只放摘要，`@id` 或 `skill` 工具按需加载正文，面板可展开与重新扫描。
 - MCP：opencode 的 `mcp.<name>` 配置形式，stdio 启动，工具注册为 `<server>__<tool>`，面板可重连。
-- 模型：OpenAI 兼容 chat-completions 与 responses 两套 SSE，支持代理、重试、usage 去重与实时 tok/s。
+- 模型：OpenAI 兼容 chat-completions 与 responses 两套 SSE；设置里可按模型切换思考等级（reasoning effort），支持代理、重试、usage 去重与实时 tok/s。
 - 提示词：破甲文档按模型注入；可选 root 密码注入（存本地 settings.json，不入库）。
 
 ## 开发
@@ -59,6 +60,28 @@ npm run smoke      # xvfb 桌面冒烟，截图 /tmp/yake-smoke.png
 - `setting/Yake-API/`：配置、模型协议、会话、工具、证据、MCP、代理、会话存储
 - `setting/Yake-Tool/`：MCP 配置（`MCPS/config.json`）与 SKILL
 - `setting/doc/`：约束文档、承接文档、功能文档
+
+## SKILL
+
+技能放在 `setting/Yake-Tool/SKILLS/`，也支持工作区 `.Yake/skills/`（同名覆盖全局）：
+
+```text
+SKILLS/
+├─ my_skill/SKILL.md       # 标准
+├─ my_skill/my_skill.md    # 兼容 opencode
+└─ my_skill.md             # 单文件
+```
+
+frontmatter 需要 `name` 与 `description`：
+
+```markdown
+---
+name: my_skill
+description: 何时使用这个技能。
+---
+```
+
+系统提示只带 id/name/description；用户写 `@my_skill` 或模型调用 `skill` 工具时才加载正文。控制台右侧 SKILL 标签可查看、展开正文、重新扫描。详见 `setting/Yake-Tool/SKILLS/README.md`。
 
 ## MCP
 
@@ -98,6 +121,7 @@ pip install --user "mcp>=1.29,<2" esprima
 {
   "provider": "opencodego",
   "model": "muse-ember-1.1-free",
+  "reasoning_effort": "high",
   "ui_view": "desk",
   "jailbreak": true,
   "max_steps": 16,

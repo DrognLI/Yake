@@ -191,7 +191,7 @@ function pickMaxOutputTokens(model: ModelEntry, defaults: ProviderFile["defaults
 
 function pickReasoningEffort(model: ModelEntry, defaults: ProviderFile["defaults"], settings: Settings): string | undefined {
   if (!model.reasoning?.supported) return undefined
-  const wanted = settings.reasoning_effort ?? defaults?.reasoning_effort
+  const wanted = settings.reasoning_effort?.trim() || defaults?.reasoning_effort?.trim() || ""
   if (!wanted) return undefined
   const efforts = model.reasoning.efforts ?? []
   if (!efforts.length || efforts.includes(wanted)) return wanted

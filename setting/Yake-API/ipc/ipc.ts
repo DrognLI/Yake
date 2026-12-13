@@ -14,6 +14,8 @@ export const IPC = {
   update: "yake:update",
   proxyTest: "yake:proxy-test",
   mcpReload: "yake:mcp-reload",
+  skillRead: "yake:skill-read",
+  skillReload: "yake:skill-reload",
   session: "yake:session",
   evidence: "yake:evidence",
   sessionSwitch: "yake:session-switch",
@@ -38,6 +40,9 @@ function sanitizePatch(value: unknown): SettingsPatch {
   }
   if (typeof patch.max_retries === "number" && Number.isFinite(patch.max_retries) && patch.max_retries >= 0) {
     next.max_retries = Math.min(5, Math.floor(patch.max_retries))
+  }
+  if (typeof patch.reasoning_effort === "string") {
+    next.reasoning_effort = patch.reasoning_effort.trim()
   }
   if (patch.ui_view === "blueprint" || patch.ui_view === "desk") {
     next.ui_view = patch.ui_view
@@ -93,6 +98,27 @@ export function registerIpc(container: AppContainer, publish: (event: AppEvent) 
       const info = container.info()
       publish({ type: "info", info })
       return { ok: true, info }
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    }
+  })
+
+  ipcMain.handle(IPC.skillRead, async (_event, id: unknown) => {
+    if (typeof id !== "string" || !id.trim()) return { ok: false, error: "skill id 无效" }
+    try {
+      const skill = await container.readSkill(id.trim())
+      if (!skill) return { ok: false, error: `未找到 skill：${id}` }
+      return { ok: true, skill }
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    }
+  })
+
+  ipcMain.handle(IPC.skillReload, async (): Promise<IpcOk<{ info: AppInfo }> | IpcErr> => {
+    try {
+      const result = await container.reloadSkills()
+      publish({ type: "info", info: result.info })
+      return { ok: true, info: result.info }
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) }
     }
