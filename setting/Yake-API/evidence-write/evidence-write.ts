@@ -72,7 +72,7 @@ function readInput(input: unknown): WriteInput {
 export const evidenceWriteTool: ToolDefinition = {
   name: "evidence_write",
   description:
-    "Write or update evidence for an API in .Yake/evidence.json: fields under headers/cookie/data/other, with type, tags (e.g. 需逆向/已定位/待验证/加密/签名/时间戳/设备指纹/业务参数), status, source, plus file/line/search describing where the parameter is generated. Use after locating or analyzing parameters.",
+    "Write or update evidence for an API in the current session's evidence file: fields under headers/cookie/data/other, with type, tags (e.g. 需逆向/已定位/待验证/加密/签名/时间戳/设备指纹/业务参数), status, source, plus file/line/search describing where the parameter is generated. For minified JS, first run js_beautify and set file to the formatted copy, line to the line in that copy, and source to the original file plus byte offset.",
   parameters: {
     type: "object",
     properties: {
@@ -104,9 +104,9 @@ export const evidenceWriteTool: ToolDefinition = {
             },
             tags: { type: "array", items: { type: "string" } },
             status: { type: "string", enum: ["todo", "located", "verified"] },
-            source: { type: "string", description: "证据来源：文件/函数/偏移" },
-            file: { type: "string", description: "生成该参数的文件路径" },
-            line: { type: "number", description: "该参数在文件中的大致行号" },
+            source: { type: "string", description: "证据来源：原文件 + 字符偏移/函数/调用栈；用格式化副本时保留原文件信息" },
+            file: { type: "string", description: "生成该参数的文件；压缩 JS 填 js_beautify 的输出副本路径" },
+            line: { type: "number", description: "该参数在 file 中的行号；压缩文件填格式化副本行号，不要填原始第 1 行" },
             search: { type: "array", items: { type: "string" }, description: "在文件中搜索可定位生成位置的关键词" },
           },
           required: ["key"],

@@ -37,10 +37,17 @@ export class ToolError extends Error {
 }
 
 const TOOL_TIMEOUT_MS = 120_000
+const MAX_OUTPUT_CHARS = 32_000
 
 function describeError(error: unknown): string {
   if (error instanceof Error) return error.message
   return String(error)
+}
+
+// 单次工具输出直接进 transcript；不截断会让一次 list/search 撑爆后续每一步的上下文。
+function clipOutput(output: string): string {
+  if (output.length <= MAX_OUTPUT_CHARS) return output
+  return `${output.slice(0, MAX_OUTPUT_CHARS)}\n…[工具输出已截断：原始 ${output.length} 字符，仅显示前 ${MAX_OUTPUT_CHARS}；请加过滤条件或缩小范围]`
 }
 
 export class ToolRegistry {
@@ -92,12 +99,12 @@ export class ToolRegistry {
 
     try {
       const result = await tool.execute(input, { ...context, signal: controller.signal })
-      return { ok: true, output: result.output, title: result.title, durationMs: duration() }
+      return { ok: true, output: clipOutput(result.output), title: result.title, durationMs: duration() }
     } catch (error) {
       if (controller.signal.aborted && !context.signal.aborted) {
-        return { ok: false, output: `工具已中止：${describeError(controller.signal.reason)}`, durationMs: duration() }
+        return { ok: false, output: clipOutput(`工具已中止：${describeError(controller.signal.reason)}`), durationMs: duration() }
       }
-      return { ok: false, output: `工具执行失败：${describeError(error)}`, durationMs: duration() }
+      return { ok: false, output: clipOutput(`工具执行失败：${describeError(error)}`), durationMs: duration() }
     } finally {
       clearTimeout(timer)
       context.signal.removeEventListener("abort", abort)

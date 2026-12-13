@@ -75,7 +75,7 @@ function defaultOut(source: string): string {
 export const jsBeautifyTool: ToolDefinition = {
   name: "js_beautify",
   description:
-    "Format a local JS file with the system js-beautify CLI and write the result inside the workspace. Original file is untouched unless overwrite=true. Use it before reading minified scripts; keep evidence line numbers tied to the original file.",
+    "Format a local JS file with the system js-beautify CLI and write the result inside the workspace. Original file is untouched unless overwrite=true. Use it before reading minified scripts: locate in the formatted copy, then write evidence file=<out>, line=<line in out>, and keep the original path/offset in source.",
   parameters: {
     type: "object",
     properties: {
@@ -125,6 +125,7 @@ export const jsBeautifyTool: ToolDefinition = {
           afterLines: after,
           bytes: Buffer.byteLength(stdout),
           binary,
+          note: "定位时 evidence.file 写 out，evidence.line 写格式化副本行号；source 保留原文件与字节偏移。",
         },
         null,
         2,

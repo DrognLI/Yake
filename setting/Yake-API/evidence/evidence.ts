@@ -245,7 +245,9 @@ export function createEvidenceStore(workspace: string, sessionId?: string): Evid
 
     async upsertApis(inputs) {
       for (const input of inputs) {
-        const apiPath = input.path ?? safePath(input.url)
+        // Agent 常把根路径写成 "/"，会把 /?functionId=... 这类接口并成一条；
+        // 只有显式给了非根路径才信 input.path。
+        const apiPath = input.path && input.path !== "/" ? input.path : safePath(input.url)
         const id = evidenceApiId(input.method, apiPath)
         const index = data.apis.findIndex((api) => api.id === id)
         const existing = index >= 0 ? data.apis[index] : undefined
