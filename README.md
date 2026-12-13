@@ -36,7 +36,7 @@ yake ~/another-project            # 或显式指定工作区
 
 - 两套可切换视图：控制台（desk）/ 图纸（blueprint），切换不影响会话与工具。
 - 多会话：新建、切换、分支、右键撤回、删除；每会话独立消息、证据与统计。
-- 工具：shell / read / write / edit / glob / grep / websearch / capture_site / evidence_write / skill，按组展示。
+- 工具：shell / read / write / edit / glob / grep / js_endpoints / js_secrets / js_beautify / websearch / capture_site / evidence_write / skill，按组展示。
 - 证据链：接口 → headers / cookie / data → 字段，只收相关接口；长值悬浮、字段详情带文件与行号、快捷搜索词。
 - SKILL：`SKILLS/<name>/SKILL.md`、`<name>/<name>.md`、`<name>.md` 三种布局；系统提示只放摘要，`@id` 或 `skill` 工具按需加载正文，面板可展开与重新扫描。
 - MCP：opencode 的 `mcp.<name>` 配置形式，stdio 启动，工具注册为 `<server>__<tool>`，面板可重连。

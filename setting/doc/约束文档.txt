@@ -65,6 +65,9 @@ Git:https://github.com/DrognLI/Yake,每一次有较为大幅度的改动后都�
                               edit-file/edit-file.ts           工具 edit：精确替换，唯一匹配
                               glob-file/glob-file.ts           工具 glob：优先 rg
                               grep-file/grep-file.ts           工具 grep：优先 rg
+                              js-endpoints/js-endpoints.ts     工具 js_endpoints：扫描本地 JS，提取 URL/路径/fetch 候选
+                              js-secrets/js-secrets.ts         工具 js_secrets：扫描本地 JS/JSON，找 key/token/salt/证书
+                              js-beautify/js-beautify.ts       工具 js_beautify：调用系统 js-beautify 格式化到工作区
                               shell/shell.ts                   工具 shell：命令执行、超时、中止
                               skill/skill.ts                   SKILL 扫描/读取：SKILL.md、<dir>/<dir>.md、<dir>.md，
                                                                根为 Yake-Tool/SKILLS + 工作区 .Yake/skills

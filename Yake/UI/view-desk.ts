@@ -42,6 +42,7 @@ const ICONS = {
 const BUILTIN_GROUPS: Array<{ id: string; label: string; icon: string; tools: string[] }> = [
   { id: "terminal", label: "终端", icon: ICONS.terminal, tools: ["shell", "write", "read", "edit", "glob", "grep"] },
   { id: "browser", label: "浏览器", icon: ICONS.browser, tools: [] },
+  { id: "analyze", label: "JS 分析", icon: ICONS.search, tools: ["js_endpoints", "js_secrets", "js_beautify"] },
   { id: "search", label: "搜索", icon: ICONS.search, tools: ["websearch"] },
   { id: "evidence", label: "证据", icon: ICONS.evidence, tools: ["capture_site", "evidence_write"] },
   { id: "skill", label: "技能", icon: ICONS.skill, tools: ["skill"] },

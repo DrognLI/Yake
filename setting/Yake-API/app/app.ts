@@ -38,6 +38,9 @@ import { readFileTool } from "../read-file/read-file.ts"
 import { editFileTool } from "../edit-file/edit-file.ts"
 import { globFileTool } from "../glob-file/glob-file.ts"
 import { grepFileTool } from "../grep-file/grep-file.ts"
+import { jsEndpointsTool } from "../js-endpoints/js-endpoints.ts"
+import { jsSecretsTool } from "../js-secrets/js-secrets.ts"
+import { jsBeautifyTool } from "../js-beautify/js-beautify.ts"
 import {
   findMentionedSkills,
   findSkill,
@@ -271,6 +274,9 @@ export async function bootstrap(publish: (event: ServerEvent) => void): Promise<
     .register(editFileTool)
     .register(globFileTool)
     .register(grepFileTool)
+    .register(jsEndpointsTool)
+    .register(jsSecretsTool)
+    .register(jsBeautifyTool)
     .register(shellTool)
     .register(webSearchTool)
     .register(captureSiteTool)
