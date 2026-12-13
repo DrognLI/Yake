@@ -80,7 +80,7 @@ export const evidenceWriteTool: ToolDefinition = {
         type: "object",
         properties: {
           method: { type: "string", description: "HTTP 方法，如 POST" },
-          url: { type: "string", description: "完整接口地址" },
+          url: { type: "string", description: "实际请求完整地址（含 query；不要只写域名）" },
           path: { type: "string", description: "接口路径，缺省时从 url 解析" },
           name: { type: "string", description: "接口名称/用途" },
           sourceFile: { type: "string", description: "接口所在 JS 文件名" },

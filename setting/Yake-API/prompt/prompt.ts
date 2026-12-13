@@ -27,6 +27,7 @@ const BASE_PROMPT = `你是 Yake，一个面向逆向工程与风控分析的桌
 - 压缩/单行 JS 的原始行号没有意义。定位参数时先用 js_beautify 复制一份，在格式化副本里搜索；证据的 file 写副本路径、line 写副本行号，source 保留原文件与字符偏移。不要把原文件第 1/5 行写进证据。
 - 大脚本先在本地用 grep / js_endpoints 缩小范围；用 search_code 时传 script_url 只查单个脚本，不要无过滤扫全部脚本。
 - 不要整份读取 evidence/session JSON；用 evidence_write 更新字段，需要历史时只读相关片段。
+- 证据里的 api.url 必须是实际请求完整 URL（含 query）；query 型接口不要只写域名，否则 id 会变成 GET /。
 
 ## 工作区
 - 工作区根目录：{workspace}

@@ -28,6 +28,29 @@ function describeError(error: unknown): string {
   return String(error)
 }
 
+// 长会话里每一步都会重发全部历史；旧工具输出保留全文会让上下文线性膨胀。
+// 最近 6 条工具结果保持完整，更早的只留开头，关键结论应在助手消息里复述。
+const KEEP_FULL_TOOL_MESSAGES = 6
+const COMPACT_TOOL_CHARS = 1_200
+
+function compactTranscript(messages: ChatMessage[]): ChatMessage[] {
+  let seen = 0
+  const result = [...messages]
+  for (let index = result.length - 1; index >= 0; index--) {
+    const message = result[index]
+    if (message.role !== "tool") continue
+    seen++
+    if (seen <= KEEP_FULL_TOOL_MESSAGES) continue
+    const content = message.content ?? ""
+    if (content.length <= COMPACT_TOOL_CHARS) continue
+    result[index] = {
+      ...message,
+      content: `${content.slice(0, COMPACT_TOOL_CHARS)}\n…[历史工具输出已压缩：原始 ${content.length} 字符]`,
+    }
+  }
+  return result
+}
+
 export class AgentLoop {
   private controller: AbortController | null = null
   private readonly deps: AgentDeps
@@ -84,7 +107,7 @@ export class AgentLoop {
         let reasoning = ""
         let finishReason: string | null = null
 
-        for await (const delta of provider.stream([...systemMessages, ...session.transcript], tools, {
+        for await (const delta of provider.stream([...systemMessages, ...compactTranscript(session.transcript)], tools, {
           signal: controller.signal,
           sessionId: session.id,
         })) {
