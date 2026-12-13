@@ -91,12 +91,28 @@ export type EvidenceStore = {
 
 const GROUP_ORDER: EvidenceGroupKind[] = ["headers", "cookie", "data", "other"]
 
-function safePath(url: string): string {
+// 根路径接口（如 api.m.jd.com/?functionId=...）只取 pathname 会全部并成一条。
+// 优先用稳定的业务参数做身份，避免把时间戳/签名/分页参数带进 id。
+const ID_PARAM_KEYS = ["functionId", "function_id", "action", "method", "service", "api", "cmd", "op", "endpoint"]
+
+export function evidencePathFromUrl(url: string): string {
   try {
-    return new URL(url).pathname || "/"
+    const parsed = new URL(url)
+    const base = parsed.pathname || "/"
+    const pairs = ID_PARAM_KEYS.flatMap((key) => {
+      const value = parsed.searchParams.get(key)
+      return value ? [[key, value] as [string, string]] : []
+    })
+    if (!pairs.length) return base
+    const query = new URLSearchParams(pairs).toString()
+    return `${base}?${query}`
   } catch {
     return url
   }
+}
+
+function safePath(url: string): string {
+  return evidencePathFromUrl(url)
 }
 
 export function evidenceApiId(method: string, apiPath: string): string {

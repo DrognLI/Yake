@@ -5,7 +5,7 @@ import { BrowserWindow } from "electron"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import type { ToolDefinition } from "../tool-registry/tool-registry.ts"
-import type { EvidenceApiInput, EvidenceFieldInput } from "../evidence/evidence.ts"
+import { evidencePathFromUrl, type EvidenceApiInput, type EvidenceFieldInput } from "../evidence/evidence.ts"
 import { proxyState } from "../http/http.ts"
 
 type CaptureInput = {
@@ -249,6 +249,7 @@ async function runCapture(input: CaptureInput, workspace: string) {
     }
   }
 
+  let navigationTimedOut = false
   try {
     // 隐藏窗口必须先有一次导航，CDP 才会在渲染进程里生效，否则 sendCommand 会挂住。
     await window.loadURL("about:blank")
@@ -263,11 +264,20 @@ async function runCapture(input: CaptureInput, workspace: string) {
       input.userAgent ??
       "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     debug("loading", input.url)
+    // 重页面（长连接、广告、埋点）可能永远到不了 did-finish-load。
+    // 超时只停止等待，不丢弃已经抓到的请求；否则整次抓包会白跑。
     await Promise.race([
-      window.loadURL(input.url, { userAgent }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("页面加载超时（30s）")), 30_000)),
+      window.loadURL(input.url, { userAgent }).catch((error) => {
+        debug("load error", error)
+      }),
+      new Promise<void>((resolve) => {
+        setTimeout(() => {
+          navigationTimedOut = true
+          resolve()
+        }, 30_000)
+      }),
     ])
-    debug("loaded")
+    debug(navigationTimedOut ? "load timeout, capture partial" : "loaded")
     await new Promise((resolve) => setTimeout(resolve, input.waitMs))
     debug("wait done, pending bodies", pending.size)
     await Promise.allSettled([...pending])
@@ -290,13 +300,7 @@ async function runCapture(input: CaptureInput, workspace: string) {
     apis.push({
       method: entry.method,
       url: entry.url,
-      path: (() => {
-        try {
-          return new URL(entry.url).pathname
-        } catch {
-          return entry.url
-        }
-      })(),
+      path: evidencePathFromUrl(entry.url),
       name: fileBase(entry.url, "api"),
       sourceFile: initiatorScript ? fileBase(initiatorScript.url, "script.js") : entry.initiator,
       localPath: initiatorScript?.file,
@@ -336,7 +340,13 @@ async function runCapture(input: CaptureInput, workspace: string) {
     "utf8",
   )
 
-  return { root, apis, captured, scripts: captured.filter((entry) => entry.type === "Script" && entry.file) }
+  return {
+    root,
+    apis,
+    captured,
+    scripts: captured.filter((entry) => entry.type === "Script" && entry.file),
+    navigationTimedOut,
+  }
 }
 
 function cleanupDebugger(session: Electron.Debugger) {
@@ -357,7 +367,7 @@ function cleanupDebugger(session: Electron.Debugger) {
 export const captureSiteTool: ToolDefinition = {
   name: "capture_site",
   description:
-    "Open a URL in a hidden browser, capture XHR/Fetch requests, save JS and response bodies under .Yake/capture, and write API evidence (headers/cookie/data) to .Yake/evidence.json. Use this to locate the target data interface and pull its JS for analysis.",
+    "Open a URL in a hidden browser, capture XHR/Fetch requests, save JS and response bodies under .Yake/capture, and write API evidence (headers/cookie/data) to the current session's evidence file. Use this to locate the target data interface and pull its JS for analysis.",
   parameters: {
     type: "object",
     properties: {
@@ -388,6 +398,7 @@ export const captureSiteTool: ToolDefinition = {
       scripts: result.scripts.map((entry) => entry.file),
       apis: result.apis.map((api) => `${api.method} ${api.path}`),
       evidence: path.relative(context.workspace, context.evidence.file),
+      warning: result.navigationTimedOut ? "页面加载超时，已按已捕获的请求继续" : undefined,
     }
 
     return {
